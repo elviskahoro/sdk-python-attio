@@ -3,11 +3,11 @@
 # `review_guidelines` is embedded into every review prompt. Use it to encode
 # deliberate house decisions so the reviewer stops re-flagging them as findings.
 
-# Review with the pi agent via the Kilo gateway (needs KILO_API_KEY in the env).
+# Review with the pi agent via the Vercel AI Gateway (AI_GATEWAY_API_KEY comes from the
+# RWX `code-review` vault). The model line is only a default; the roborev package
+# sets it per attempt from the vault var GATEWAY_MODELS.
 agent = "pi"
-# Placeholder only: .rwx/roborev.yml rewrites this line from the roborev vault
-# var KILO_MODEL (set it to the GLM fast Kilo id there). Never rely on it.
-model = "kilo/vault-KILO_MODEL"
+model = "vercel/deepseek/deepseek-v4.1-flash-1017"
 
 review_guidelines = """
 - generated/src/attio/ is FULLY GENERATED code (Speakeasy). Do not raise findings against
