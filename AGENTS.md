@@ -327,12 +327,16 @@ rwx run .rwx/roborev.yml --wait
 ```
 
 - Reviews `merge-base(origin/main, HEAD)..HEAD` (uncommitted work is committed
-  inside the run) with the agent and model in `.roborev.toml` (pi + Kilo gateway).
+  inside the run) with the agent in `.roborev.toml` (pi + Vercel AI Gateway).
 - Fails closed: a missing `roborev: Review Passed` line exits non-zero.
-- `ROBOREV_VERSION` and its `ROBOREV_SHA256` are pinned in the workflow; bump
-  both together.
-- `KILO_API_KEY` lives in the unlocked org vault `roborev`
-  (`vaults.roborev.secrets.KILO_API_KEY`). Never add another secret to it.
+- The logic lives in the `elviskahoro/roborev` package (pinned in the workflow;
+  source in oss-hq `rwx-packages/roborev`).
+- Models come from the `code-review` vault var `GATEWAY_MODELS` (ordered
+  `id|context|max-output|timeout` list; the next model runs only when the
+  previous one fails). Change the list in the vault, not in the repo.
+- `AI_GATEWAY_API_KEY` lives in the `code-review` vault
+  (`vaults['code-review'].secrets.AI_GATEWAY_API_KEY`). Never add another
+  secret to it.
 
 ### Regenerating on RWX (`.rwx/regenerate.yml`)
 
