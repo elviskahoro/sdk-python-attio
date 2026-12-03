@@ -44,6 +44,10 @@ on:
       pr-author: ""
       pr-number: ""
 
+# Only main-unlocked runs write the tool cache; PRs restore it read-only.
+tool-cache:
+  vault: sdk-python-attio
+
 base:
   image: ubuntu:24.04
   config: rwx/base 1.2.0
@@ -69,6 +73,7 @@ tasks:
   - key: sync
     use: [code, uv]
     run: uv sync
+    tool-cache: pytest-sync
     # The project installs editable from generated/src, so the sources must be
     # in the workspace or `import attio` fails on a fresh (uncached) sync.
     filter:
