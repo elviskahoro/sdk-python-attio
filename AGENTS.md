@@ -265,7 +265,7 @@ number continuously across subsections. Pad table columns to equal width.
   `.rwx/integration.yml` instead reads the `sdk-python-attio-it` vault (a
   throwaway sandbox key, approvals off, unlocked), so PR runs need no approver.
 
-Full workflow, flags and per-file notes: `.agents/skills/rwx/SKILL.md`. What
+Generic RWX CLI guidance: `.agents/skills/rwx/SKILL.md` (upstream). What
 the CLI can do here:
 
 - `rwx run .rwx/<file>.yml --wait` runs CI on your uncommitted working tree (no
@@ -297,6 +297,35 @@ the CLI can do here:
   tag does not start a run; dispatch it as above.
 - `rwx sandbox exec -- <cmd>` runs commands in a persistent sandbox.
 - `rwx lint` validates `.rwx/*.yml`; `rwx docs search|pull` is the docs source.
+
+### RWX sandbox: run everything remotely (`.rwx/sandbox.yml`)
+
+Never run tests, type checks, generation or other builds on the local machine.
+Run them in the RWX sandbox (docs: https://www.rwx.com/docs/sandboxes). Reading
+files and git operations stay local.
+
+```bash
+export RWX_ACCESS_TOKEN="${RWX_ACCESS_TOKEN_ELVISKAHORO:-${RWC_ACCESS_TOKEN_ELVISKAHORO:?no elviskahoro token set}}"
+rwx sandbox exec -- uv run pytest -q     # syncs local changes up, runs, syncs changes back
+rwx sandbox start --wait                 # pre-start when startup is slow
+rwx sandbox push                         # sync without running anything
+rwx sandbox list | stop | stop --all | reset
+```
+
+- Config is `.rwx/sandbox.yml`: clones the repo, installs Python 3.13 and uv,
+  runs `uv sync`, then the `rwx-sandbox` task. Add tasks there for new tooling.
+  `rwx sandbox init` regenerates a starter file; never run it over the existing one.
+- A sandbox is keyed by git branch plus config path, so each worktree gets its
+  own. It stops after 30 minutes idle (`--inactivity-timeout` on `rwx-sandbox`).
+- Without the `elviskahoro` token mapped in, the CLI returns `403 Forbidden`.
+- Dagger-based `ci/run.sh` cannot run in the sandbox; use `rwx run .rwx/<file>.yml`.
+
+### RWX agent skill (`.agents/skills/rwx/SKILL.md`)
+
+Manage it with `rwx skill status | install | update` (token mapped as above).
+The file is the upstream RWX skill (v0.2.0 at last update). `rwx skill update`
+skips it when locally modified; `--force` overwrites local edits, so check
+`git diff` first and put repo-specific RWX guidance in this file, not the skill.
 
 ### Trunk Flaky Tests uploads (`.rwx/pytest.yml`)
 

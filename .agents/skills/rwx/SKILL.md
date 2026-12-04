@@ -1,104 +1,70 @@
 ---
 name: rwx
-description: Run, debug, and edit RWX CI for this repo from the CLI. Use when asked to run CI/tests on RWX, check why CI or a PR is failing, fetch RWX logs/results/artifacts, run pyright/pyrefly remotely, dispatch the regenerate workflow, or create/modify any file in `.rwx/`.
-allowed-tools: Read, Grep, Glob, Bash
+metadata:
+  version: "0.2.0"
+description: >-
+  Used to create, modify, or understand an RWX CI/CD config or any other file in
+  a `.rwx` directory. TRIGGER when: the user asks about RWX; wants to create or
+  modify an RWX config; says things like "CI failed", "CI is red", or "tests are
+  failing in CI"; asks "what's failing on my PR / branch / commit?"; wants to 
+  run tests or build steps in a sandbox; wants to debug test failures, check a 
+  run status, fetch logs/artifacts, or start a run loop.
+argument-hint: [optional description, e.g. "CI pipeline with tests and deploy"]
+allowed-tools:
+  Bash(rwx lint *), Bash(rwx docs *), Bash(rwx logs *), Bash(rwx artifacts *),
+  Bash(rwx results *), Bash(rwx whoami), Bash(rwx * --help)
 ---
 
-# RWX CLI in this repo
+# Using RWX
 
-CI definitions live in `.rwx/`. Upstream skills (config authoring, GitHub Actions migration) are at https://github.com/rwx-cloud/skills; this file is the repo-specific version.
+Ensure the user is signed in and on the latest version of the RWX CLI before
+getting started: `rwx whoami`
 
-| File | Trigger | Notes |
-| --- | --- | --- |
-| `pytest.yml` | PR, push to main, merge queue, `cli` | Uploads JUnit to Trunk Flaky Tests (main, merge-queue, manual, `elviskahoro` PRs only) |
-| `trunk-check.yml` | PR, push to main, merge queue, `cli` | Trunk lint |
-| `integration.yml` | PR, push to main, `cli` | Reads the `sdk-python-attio-it` vault (throwaway key, unlocked, no approver) |
-| `pyright.yml`, `pyrefly.yml` | `cli` only | Type checks on the working tree; `paths` init, default `attio_cli ci` |
-| `regenerate.yml` | `cli`, `dispatch` | Needs `SPEAKEASY_API_KEY`; vault is main-only with approvals, so use `rwx dispatch` |
-| `spec-update-check.yml` | weekly cron (Mon 09:00 UTC), `cli` | Main-pinned; same vault rules |
-| `release.yml` | `rwx dispatch release --ref main` only | Tags and publishes the version on main (embeds `publish.yml`); no bump, no Speakeasy. Tag push uses the `rwx-automation-elviskahoro` GitHub App token from the `sdk-python-attio-release` vault (approvals off), no PAT |
-| `publish.yml` | `rwx dispatch publish --ref main --param tag=vX.Y.Z`, `cli` | Release; `PYPI_TOKEN_ATTIO` and `PYPI_TOKEN_GTM_ATTIO` (one project-scoped token per distribution) in the `sdk-python-attio-publish` vault (approvals off) |
+## RWX Run Definition Syntax
 
-## Auth
+When working with RWX, it is extremely important to use the reference
+documentation. Run the following command to pull the reference documentation.
+The output is already constrained in size, and it is very important to not
+truncate the output of this command.
 
-The CLI reads only `RWX_ACCESS_TOKEN` (or `--access-token`). Sandboxes inject one token per RWX org under suffixed names, so map the right one in. Never print the value.
+`rwx docs pull /migrating/rwx-reference`
 
-```bash
-env | grep -E '^RW[XC]_ACCESS_TOKEN_' | cut -d= -f1      # names only
-export RWX_ACCESS_TOKEN="${RWX_ACCESS_TOKEN_ELVISKAHORO:-${RWC_ACCESS_TOKEN_ELVISKAHORO:?no elviskahoro token set}}"  # this repo's org
-rwx whoami                                               # confirm the login
-```
+If you encounter a question not covered by these references, use
+`rwx docs search "<query>"` to find the relevant documentation page, then
+`rwx docs pull` the result.
 
-- The prefix may be `RWX_` or `RWC_`; match on the org suffix (the owner in `git remote get-url origin`, uppercased).
-- Run, task, and log IDs resolve only under the owning org. A token for another org (e.g. `RWX_ACCESS_TOKEN_MARCHILI`) authenticates but returns `not found` or `Unauthorized`: switch tokens.
-- Pullfrog GitHub Actions agents have no CLI or tokens; use `gh api repos/<owner>/<repo>/commits/<sha>/status` for the run URL and failure description.
+## Executing Runs
 
-## Run CI on your working tree
+If the user chooses, you can kick off an actual run on RWX:
 
-`rwx run` sends a git patch, so no commit or push is needed.
+`rwx run .rwx/<file>.yml --wait`
 
-```bash
-rwx run .rwx/pytest.yml --wait --fail-fast          # run and wait for the result
-rwx run .rwx/pytest.yml --target <task-key> --wait  # one task plus its dependencies
-rwx run .rwx/pytest.yml --title "wip: change" --json
-```
+When the run finishes, results will be shown, and you can iterate until the run
+passes.
 
-- Base: nearest ancestor of `HEAD` already on `origin` (`event.git.sha`). On top: unpushed commits, staged, unstaged, and untracked files. Excluded: gitignored files. Git LFS changes error out. `RWX_DISABLE_GIT_PATCH=1` disables patching.
-- The `git/clone` task uses `ref: ${{ init.commit-sha }}` and the `cli` trigger sets `commit-sha: ${{ event.git.sha }}`. Keep that wiring when editing `.rwx/*.yml`.
-- Runs that need vault secrets (`regenerate`, `spec-update-check`) cannot resolve them off `main` without an approval. Use dispatch instead.
+You do not need to commit or push to invoke a run with RWX, even if the run
+definition references a commit sha. RWX will automatically patch the git clone
+with the local contents.
 
-## Type checking without a local venv
+## Check CI / run results or status of a branch
 
-```bash
-rwx run .rwx/pyright.yml --wait
-rwx run .rwx/pyright.yml --wait --init paths="attio_cli/foo.py ci/bar.py"
-rwx run .rwx/pyrefly.yml --wait --init paths="attio_cli"
-```
+If you have been asked to check on run failures or CI failures, or if you have
+been asked to check the current run status of the current branch or a given
+branch:
 
-## Dispatch regenerate (no local Speakeasy or Docker)
-
-```bash
-rwx dispatch regenerate --ref main                 # --param fetch=true adopts the latest spec
-rwx artifacts download <run-id> --task patch regenerate-patch --auto-extract
-git apply .rwx/downloads/<dir>/regenerate.patch
-```
-
-It never commits or pushes. See "Regenerating on RWX" in `AGENTS.md`.
-
-## Dispatch release (tag + publish the version on main)
-
-```bash
-rwx dispatch release --ref main --wait
-```
-
-Exits green without doing anything once both packages have a wheel and an
-sdist for the committed version on PyPI (a partial upload still publishes,
-checked by `ci/pypi_release_status.py`). There is no bump step: land a version
-bump through the regeneration pipeline first. Re-running after a failure is safe (existing
-tag reused, `twine --skip-existing`). `publish.yml` has no tag-push trigger, so
-nothing is left behind.
-
-## Results, logs, artifacts
-
-```bash
-rwx results -h                                # status of a branch/commit/run
-rwx results <run-id>                          # failures, including vault/approval errors GitHub hides
-rwx runs list
-rwx logs <task-id> --output /tmp/rwxlogs      # task ids come from `rwx results`
-rwx logs <run-id> --task <task-key> --output /tmp/logs
-rwx artifacts download <run-id> ...
-```
-
-The run ID is the hex id in `cloud.rwx.com/elviskahoro/runs/<id>`. Add `--json` to parse. Other useful commands: `rwx retry`, `rwx cancel`, `rwx debug <task>`, `rwx ssh`, `rwx vaults list` (the only way to see vault grants).
+`rwx results -h`
 
 ## Sandboxes
 
-`rwx sandbox exec -- <command>` runs a command in a persistent RWX sandbox.
+If the user mentions using a sandbox:
 
-## Editing `.rwx/*.yml`
+`rwx sandbox exec -- <command>`
 
-1. Pull the reference before writing config, and do not truncate the output: `rwx docs pull /migrating/rwx-reference`.
-2. For anything else: `rwx docs search "<query>"`, then `rwx docs pull <path>` (e.g. `/docs/cli-triggers`). Use these instead of WebFetch.
-3. Validate: `rwx lint .rwx/<name>.yml`.
-4. Repo rules: pin uv in every workflow (`tests/` enforces it); never reference `--skip-overlay-check` or `SKIP_OVERLAY_CHECK` in `.rwx/` (`tests/test_no_skip_overlay_check.py` fails); keep `trunk-upload` secrets scoped as described in `AGENTS.md`.
-5. Prove the change with `rwx run .rwx/<name>.yml --wait`.
+## Generate or Modify RWX Config
+
+You may have been tasked with creating, modifying, or understanding/explaining
+an RWX CI/CD config for this project. Use the same aforementioned documentation.
+
+When making changes, you can run validation on the config:
+
+    rwx lint .rwx/<name>.yml
