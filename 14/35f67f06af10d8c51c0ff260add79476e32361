@@ -1,0 +1,16 @@
+.rwx/roborev.yml
+  h_2de9cc37cded86 6-7,27
+tests/test_roborev_workflow.py
+  h_2de9cc37cded86 1-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1435f67f06af10d8c51c0ff260add79476e32361",
+  "prompts": {},
+  "humans": {
+    "h_2de9cc37cded86": {
+      "author": "elvis kahoro <github@elvis.ai>"
+    }
+  }
+}
