@@ -36,7 +36,7 @@ tasks:
 
   - key: roborev
     use: code
-    call: elviskahoro/roborev 2.0.2
+    call: elviskahoro/roborev 2.0.4
     with:
       gateway-models: ${{ vaults['code-review'].vars.GATEWAY_MODELS }}
       gateway-api-key: ${{ vaults['code-review'].secrets.AI_GATEWAY_API_KEY }}

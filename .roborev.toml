@@ -7,7 +7,7 @@
 # RWX `code-review` vault). The model line is only a default; the roborev package
 # sets it per attempt from the vault var GATEWAY_MODELS.
 agent = "pi"
-model = "vercel/deepseek/deepseek-v4.1-flash-1017"
+model = "vercel/nvidia/nemotron-3.5-lightning-free"
 
 review_guidelines = """
 - generated/src/attio/ is FULLY GENERATED code (Speakeasy). Do not raise findings against

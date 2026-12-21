@@ -1,0 +1,68 @@
+# Pullfrog review gate on RWX (no GitHub Actions, no hosted Pullfrog app).
+# The review logic lives in the elviskahoro/pullfrog package (oss-hq
+# rwx-packages/pullfrog). On every same-repo PR to main, Pullfrog reviews
+# the PR and returns a structured verdict ({approve, summary}). The run
+# fails unless approve is true, and its status check is
+# "pullfrog-approval". Pullfrog posts nothing on the PR: its findings are
+# printed at the end of this run's log.
+# Not required by a GitHub ruleset: do not add one requiring this check
+# without asking first. Manual run (no status posted):
+#   rwx run .rwx/pullfrog.yml --init pr=123
+on:
+  github:
+    pull_request:
+      # Same-repo PRs only: a fork PR must not get the gateway key or a run
+      # whose prompt it controls.
+      if: ${{ event.github.pull_request.pull_request.base.ref == 'main' && event.github.pull_request.pull_request.head.repo.full_name == 'elviskahoro/sdk-python-attio' }}
+      init:
+        pr: ${{ event.github.pull_request.number }}
+        ref: ${{ event.git.sha }}
+        base-ref: ${{ event.github.pull_request.pull_request.base.sha }}
+      status-checks:
+        name: pullfrog-approval
+  cli:
+    init:
+      pr: ""
+      ref: main
+      base-ref: ""
+
+# capacity must be a literal number, so the code-review vault var
+# PULLFROG_POOL_CAPACITY picks between two pools: "5" selects the wide pool,
+# anything else (or unset) the default capacity-1 pool. Pool ids are global
+# to the RWX org, so the repo name is part of the id.
+concurrency-pools:
+  - id: elviskahoro/sdk-python-attio:pullfrog-pr-${{ init.pr }}
+    if: ${{ vaults['code-review'].vars.PULLFROG_POOL_CAPACITY != '5' }}
+    capacity: 1
+    on-overflow: cancel-running
+  - id: elviskahoro/sdk-python-attio:pullfrog-pr-${{ init.pr }}-wide
+    if: ${{ vaults['code-review'].vars.PULLFROG_POOL_CAPACITY == '5' }}
+    capacity: 5
+    on-overflow: cancel-running
+
+base:
+  image: ubuntu:24.04
+  config: rwx/base 1.2.0
+
+tasks:
+  - key: code
+    call: git/clone 2.4.1
+    cache: false
+    with:
+      repository: https://github.com/elviskahoro/sdk-python-attio.git
+      ref: ${{ init.ref }}
+      submodules: false
+      preserve-git-dir: true
+      github-token: ${{ github['elviskahoro'].token }}
+
+  - key: pullfrog
+    use: code
+    # Free models only: the package refuses non-free gateway model ids and
+    # fails closed, so a failed review never falls through to a paid model.
+    call: elviskahoro/pullfrog 2.1.7
+    with:
+      repository: elviskahoro/sdk-python-attio
+      pr: ${{ init.pr }}
+      gateway-models: ${{ vaults['code-review'].vars.GATEWAY_MODELS }}
+      gateway-api-key: ${{ vaults['code-review'].secrets.AI_GATEWAY_API_KEY }}
+      github-token: ${{ github['elviskahoro'].token }}
