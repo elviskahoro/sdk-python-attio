@@ -1,0 +1,22 @@
+.speakeasy/gen.yaml
+  h_2de9cc37cded86 35
+generated/.speakeasy/gen.lock
+  h_2de9cc37cded86 8-9,11-13,13084-13085
+generated/src/attio/_version.py
+  h_2de9cc37cded86 6,9
+pyproject.toml
+  h_2de9cc37cded86 3
+uv.lock
+  h_2de9cc37cded86 47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "130f0cb1ef6959bfc3fd48212a8d6205d68b905b",
+  "prompts": {},
+  "humans": {
+    "h_2de9cc37cded86": {
+      "author": "elvis kahoro <github@elvis.ai>"
+    }
+  }
+}
