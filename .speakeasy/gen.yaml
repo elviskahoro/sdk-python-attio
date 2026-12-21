@@ -32,12 +32,13 @@ generation:
     generateNewTests: true
     skipResponseBodyAssertions: false
 python:
-  version: 0.28.15
+  version: 0.28.16
   additionalDependencies:
     dev:
       dagger-io: '>=0.20.5'
       pytest: '>=8.0.0'
       pytest-asyncio: '>=0.24.0'
+      pytest-codspeed: '>=4.2.0'
       pytest-reportlog: '>=0.4.0'
       pyyaml: '>=6.0.2'
     main: {}

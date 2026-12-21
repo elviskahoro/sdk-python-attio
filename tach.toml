@@ -44,7 +44,7 @@ file_dependencies = ["tests/**", "pyproject.toml", "uv.lock", "tach.toml"]
 # - dev-only tooling lives in [dependency-groups].dev, which tach does not read
 # - httpcore is pinned in [project].dependencies as a floor for httpx but is
 #   never imported directly
-# - _attio_cli_helpers is a local test helper module
+# - _attio_cli_helpers and _bench_data are local test helper modules
 exclude = [
   "attio",
   "pytest",
@@ -53,6 +53,7 @@ exclude = [
   "dagger",
   "httpcore",
   "_attio_cli_helpers",
+  "_bench_data",
 ]
 
 # Hand-written CLI. Uses the SDK (`attio`, external to the graph).

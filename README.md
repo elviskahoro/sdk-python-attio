@@ -2,6 +2,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/attio)](https://pypi.org/project/attio/)
 [![MIT License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/elviskahoro/sdk-python-attio?utm_source=badge)
 
 A type-safe Python client for the [Attio REST API](https://docs.attio.com/rest-api/overview) (v2), with a sync and an async variant of every method. It also ships the standalone `attio` CLI for people, company, note and record workflows. The CLI prints JSON for agents and scripts.
 
@@ -1001,3 +1002,14 @@ The resolved release predates 0.28.2, so it ships only `gtm-attio`. Run `uvx att
 ## Maintaining this repository
 
 This README is maintained by hand. Speakeasy generates everything under `generated/`: the SDK source, `generated/docs/` and `generated/USAGE.md`. `ci/post_generate_patch.py` owns the [Standalone CLI](#standalone-cli) section and the `[project.scripts]` entry points, and re-applies them after every regeneration. [AGENTS.md](https://github.com/elviskahoro/sdk-python-attio/blob/main/AGENTS.md) covers regeneration, the overlay and releases.
+
+### Benchmarks
+
+`tests/benchmarks/` holds performance benchmarks for the SDK request/response pipeline and the CLI workflows. They answer from an in-memory `httpx.MockTransport`, so they need no API key or network. [CodSpeed](https://app.codspeed.io/elviskahoro/sdk-python-attio) runs them on every pull request and on `main` (`.github/workflows/codspeed.yml`) and reports performance changes on the pull request.
+
+```bash
+uv run pytest tests/benchmarks --codspeed   # measure locally
+codspeed run -m simulation -- uv run pytest tests/benchmarks --codspeed   # CodSpeed CPU simulation, uploads results
+```
+
+Without `--codspeed`, each benchmark runs once as a regular test, so `pytest -q` also checks them.

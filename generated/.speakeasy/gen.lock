@@ -5,12 +5,12 @@ management:
   docVersion: 2.0.0
   speakeasyVersion: 1.804.0
   generationVersion: 2.952.5
-  releaseVersion: 0.28.15
-  configChecksum: 9692ce58622d6255492fc8e247fce366
+  releaseVersion: 0.28.16
+  configChecksum: 2895215829eeb601f6a42437517e672e
 persistentEdits:
-  generation_id: 147da23b-e247-470d-8376-e6e258f656b3
-  pristine_commit_hash: b0192170aacdc664d62297d43046f0dd4a24bf57
-  pristine_tree_hash: 8a9875da75497534b0602e85c360fec42d998b19
+  generation_id: 6e16e728-c49c-41cd-83cf-f74cf4d54498
+  pristine_commit_hash: 0a40da8b915bd7348560c48922d95410f19dae48
+  pristine_tree_hash: 9cfca1f761ac7358989bf3dcab403994e49a5cc9
 features:
   python:
     additionalDependencies: 1.1.0
@@ -13081,8 +13081,8 @@ trackedFiles:
     pristine_git_object: 07fce86de71e75fc33b319175a2b1e576d7ca370
   src/attio/_version.py:
     id: 601b0c828c8d
-    last_write_checksum: sha1:d4514406be4e7bd070892455f2b0311c00983e0a
-    pristine_git_object: e721480005a0804fae61f35a3acd4462b25584cf
+    last_write_checksum: sha1:be8a239abbf152b885522edb3201c6f01da0786f
+    pristine_git_object: f58bde88b86a010eac2147879bc8cfab9bb03db3
   src/attio/activities.py:
     id: b43e8ae24d8e
     last_write_checksum: sha1:f93b58aa7b81d718f567126b941b809a5185d160
