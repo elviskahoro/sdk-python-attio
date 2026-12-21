@@ -1,0 +1,14 @@
+.rwx/pullfrog.yml
+  h_2de9cc37cded86 48-50,59,71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4bbcbe023fdf34964ed382e0d4dfe325c0aae4fd",
+  "prompts": {},
+  "humans": {
+    "h_2de9cc37cded86": {
+      "author": "elvis kahoro <github@elvis.ai>"
+    }
+  }
+}
