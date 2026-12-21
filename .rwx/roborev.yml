@@ -3,8 +3,8 @@
 # pullfrog-approval. Run it before pushing:
 #   rwx run .rwx/roborev.yml --wait
 # It reviews local work (committed or not) against origin/main with the model in
-# .roborev.toml (pi + Vercel AI Gateway, model waterfall from the code-review vault) and fails when roborev reports findings.
-# The logic lives in the elviskahoro/roborev package (oss-hq rwx-packages/roborev).
+# .roborev.toml (pi + Vercel AI Gateway, free-only models from the code-review vault) and fails when roborev reports findings.
+# The logic lives in the elviskahoro/roborev package (rwx-packages/roborev).
 on:
   cli:
     init:
@@ -24,7 +24,7 @@ base:
 
 tasks:
   - key: code
-    call: git/clone 2.4.1
+    call: git/clone 2.4.2
     cache: false
     with:
       repository: https://github.com/elviskahoro/sdk-python-attio.git
