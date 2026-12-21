@@ -1,0 +1,14 @@
+tests/test_rwx_uv_pinned.py
+  h_2de9cc37cded86 11-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1a73b7358c95e6286097658e369c05f93e4e9e6e",
+  "prompts": {},
+  "humans": {
+    "h_2de9cc37cded86": {
+      "author": "elvis kahoro <github@elvis.ai>"
+    }
+  }
+}
