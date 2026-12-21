@@ -363,6 +363,10 @@ rwx run .rwx/roborev.yml --wait
 - Models come from the `code-review` vault var `GATEWAY_MODELS` (ordered
   `id|context|max-output|timeout` list; the next model runs only when the
   previous one fails). Change the list in the vault, not in the repo.
+- Free models only, no paid fallback: the roborev (2.0.4+) and pullfrog
+  (2.1.7+, `.rwx/pullfrog.yml`) packages refuse any gateway model id without
+  a `free` segment and fail closed before any gateway call. Keep every
+  model var free-only; a failed review must fail the gate, never spend.
 - `AI_GATEWAY_API_KEY` lives in the `code-review` vault
   (`vaults['code-review'].secrets.AI_GATEWAY_API_KEY`). Never add another
   secret to it.
