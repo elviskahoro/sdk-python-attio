@@ -590,6 +590,9 @@ class ActivityRecords(BaseSDK):
             models.PutV2ActivitiesActivityRecordsDataRequest,
             models.PutV2ActivitiesActivityRecordsDataRequestTypedDict,
         ],
+        multiselect_values: Optional[
+            models.PutV2ActivitiesActivityRecordsMultiselectValues
+        ] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
         timeout_ms: Optional[int] = None,
@@ -598,8 +601,6 @@ class ActivityRecords(BaseSDK):
         r"""Upsert an activity record
 
         Use this endpoint to create or update an activity record. A matching attribute is used to search for existing activity records. If a record is found with the same value for the matching attribute, that record will be updated. If no record with the same value for the matching attribute is found, a new record will be created instead. If you would like to avoid matching, please use the [Create activity record endpoint](/rest-api/endpoint-reference/activity-records/create-an-activity-record).
-
-        If the matching attribute is a multiselect attribute, new values will be added and existing values will not be deleted. For any other multiselect attribute, all values will be either created or deleted as necessary to match the list of supplied values.
 
         This endpoint is in beta. We will aim to avoid breaking changes, but small updates may be made as we roll out to more users.
 
@@ -610,6 +611,7 @@ class ActivityRecords(BaseSDK):
         :param activity:
         :param matching_attribute:
         :param data:
+        :param multiselect_values: How to write values to multiselect attributes when an existing resource is updated. `replace` (the default) creates or deletes values as necessary to match the list of supplied values. `add` creates the supplied values that do not already exist and keeps all existing values. With `add`, an empty list does not remove values. Both options give the same result when a new resource is created.
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
@@ -628,6 +630,7 @@ class ActivityRecords(BaseSDK):
         request = models.PutV2ActivitiesActivityRecordsRequest(
             activity=activity,
             matching_attribute=matching_attribute,
+            multiselect_values=multiselect_values,
             request_body=models.PutV2ActivitiesActivityRecordsRequestBody(
                 data=utils.get_pydantic_model(
                     data, models.PutV2ActivitiesActivityRecordsDataRequest
@@ -735,6 +738,9 @@ class ActivityRecords(BaseSDK):
             models.PutV2ActivitiesActivityRecordsDataRequest,
             models.PutV2ActivitiesActivityRecordsDataRequestTypedDict,
         ],
+        multiselect_values: Optional[
+            models.PutV2ActivitiesActivityRecordsMultiselectValues
+        ] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
         timeout_ms: Optional[int] = None,
@@ -743,8 +749,6 @@ class ActivityRecords(BaseSDK):
         r"""Upsert an activity record
 
         Use this endpoint to create or update an activity record. A matching attribute is used to search for existing activity records. If a record is found with the same value for the matching attribute, that record will be updated. If no record with the same value for the matching attribute is found, a new record will be created instead. If you would like to avoid matching, please use the [Create activity record endpoint](/rest-api/endpoint-reference/activity-records/create-an-activity-record).
-
-        If the matching attribute is a multiselect attribute, new values will be added and existing values will not be deleted. For any other multiselect attribute, all values will be either created or deleted as necessary to match the list of supplied values.
 
         This endpoint is in beta. We will aim to avoid breaking changes, but small updates may be made as we roll out to more users.
 
@@ -755,6 +759,7 @@ class ActivityRecords(BaseSDK):
         :param activity:
         :param matching_attribute:
         :param data:
+        :param multiselect_values: How to write values to multiselect attributes when an existing resource is updated. `replace` (the default) creates or deletes values as necessary to match the list of supplied values. `add` creates the supplied values that do not already exist and keeps all existing values. With `add`, an empty list does not remove values. Both options give the same result when a new resource is created.
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
@@ -773,6 +778,7 @@ class ActivityRecords(BaseSDK):
         request = models.PutV2ActivitiesActivityRecordsRequest(
             activity=activity,
             matching_attribute=matching_attribute,
+            multiselect_values=multiselect_values,
             request_body=models.PutV2ActivitiesActivityRecordsRequestBody(
                 data=utils.get_pydantic_model(
                     data, models.PutV2ActivitiesActivityRecordsDataRequest

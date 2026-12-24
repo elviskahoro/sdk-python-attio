@@ -2209,6 +2209,7 @@ GetV2ListsListEntriesEntryIDCurrencyCode = Literal[
     "KRW",
     "MYR",
     "MXN",
+    "MAD",
     "NTD",
     "NZD",
     "NGN",

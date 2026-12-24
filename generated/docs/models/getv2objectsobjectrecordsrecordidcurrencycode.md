@@ -37,6 +37,7 @@ value: GetV2ObjectsObjectRecordsRecordIDCurrencyCode = "ARS"
 - `"KRW"`
 - `"MYR"`
 - `"MXN"`
+- `"MAD"`
 - `"NTD"`
 - `"NZD"`
 - `"NGN"`

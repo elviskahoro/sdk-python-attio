@@ -14,7 +14,7 @@ class Webhooks(BaseSDK):
     def get_v2_webhooks(
         self,
         *,
-        limit: Optional[int] = None,
+        limit: Optional[int] = 10,
         offset: Optional[int] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
@@ -105,7 +105,7 @@ class Webhooks(BaseSDK):
     async def get_v2_webhooks_async(
         self,
         *,
-        limit: Optional[int] = None,
+        limit: Optional[int] = 10,
         offset: Optional[int] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,

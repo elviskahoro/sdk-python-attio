@@ -37,6 +37,7 @@ value: PostV2TargetIdentifierAttributesDefaultCurrencyCode = "ARS"
 - `"KRW"`
 - `"MYR"`
 - `"MXN"`
+- `"MAD"`
 - `"NTD"`
 - `"NZD"`
 - `"NGN"`

@@ -24,6 +24,11 @@ value: PostV2WebhooksEventTypeRequest = "activity.created"
 - `"comment.resolved"`
 - `"comment.unresolved"`
 - `"comment.deleted"`
+- `"file.created"`
+- `"file.updated"`
+- `"file.linked"`
+- `"file.unlinked"`
+- `"file.deleted"`
 - `"list.created"`
 - `"list.updated"`
 - `"list.deleted"`

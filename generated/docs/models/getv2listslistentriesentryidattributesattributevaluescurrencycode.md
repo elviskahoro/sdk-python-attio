@@ -37,6 +37,7 @@ value: GetV2ListsListEntriesEntryIDAttributesAttributeValuesCurrencyCode = "ARS"
 - `"KRW"`
 - `"MYR"`
 - `"MXN"`
+- `"MAD"`
 - `"NTD"`
 - `"NZD"`
 - `"NGN"`

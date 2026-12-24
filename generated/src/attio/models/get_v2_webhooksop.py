@@ -18,7 +18,7 @@ class GetV2WebhooksRequest(BaseModel):
     limit: Annotated[
         Optional[int],
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
-    ] = None
+    ] = 10
 
     offset: Annotated[
         Optional[int],
@@ -55,6 +55,11 @@ GetV2WebhooksEventType = Literal[
     "comment.resolved",
     "comment.unresolved",
     "comment.deleted",
+    "file.created",
+    "file.updated",
+    "file.linked",
+    "file.unlinked",
+    "file.deleted",
     "list.created",
     "list.updated",
     "list.deleted",

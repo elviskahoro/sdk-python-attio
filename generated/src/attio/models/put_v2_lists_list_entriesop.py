@@ -7,14 +7,22 @@ from attio.types import BaseModel, Nullable, OptionalNullable, UNSET, UNSET_SENT
 from attio.utils import (
     FieldMetadata,
     PathParamMetadata,
+    QueryParamMetadata,
     RequestMetadata,
     get_discriminator,
 )
 from datetime import datetime
 import pydantic
 from pydantic import Discriminator, Tag, model_serializer
-from typing import Any, Dict, List, Literal, Union
+from typing import Any, Dict, List, Literal, Optional, Union
 from typing_extensions import Annotated, NotRequired, TypeAliasType, TypedDict
+
+
+PutV2ListsListEntriesMultiselectValues = Literal[
+    "replace",
+    "add",
+]
+r"""How to write values to multiselect attributes when an existing resource is updated. `replace` (the default) creates or deletes values as necessary to match the list of supplied values. `add` creates the supplied values that do not already exist and keeps all existing values. With `add`, an empty list does not remove values. Both options give the same result when a new resource is created."""
 
 
 class PutV2ListsListEntriesDataRequestTypedDict(TypedDict):
@@ -48,6 +56,8 @@ class PutV2ListsListEntriesRequestBody(BaseModel):
 class PutV2ListsListEntriesRequestTypedDict(TypedDict):
     list_id: str
     request_body: PutV2ListsListEntriesRequestBodyTypedDict
+    multiselect_values: NotRequired[PutV2ListsListEntriesMultiselectValues]
+    r"""How to write values to multiselect attributes when an existing resource is updated. `replace` (the default) creates or deletes values as necessary to match the list of supplied values. `add` creates the supplied values that do not already exist and keeps all existing values. With `add`, an empty list does not remove values. Both options give the same result when a new resource is created."""
 
 
 class PutV2ListsListEntriesRequest(BaseModel):
@@ -61,6 +71,28 @@ class PutV2ListsListEntriesRequest(BaseModel):
         PutV2ListsListEntriesRequestBody,
         FieldMetadata(request=RequestMetadata(media_type="application/json")),
     ]
+
+    multiselect_values: Annotated[
+        Optional[PutV2ListsListEntriesMultiselectValues],
+        FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
+    ] = None
+    r"""How to write values to multiselect attributes when an existing resource is updated. `replace` (the default) creates or deletes values as necessary to match the list of supplied values. `add` creates the supplied values that do not already exist and keeps all existing values. With `add`, an empty list does not remove values. Both options give the same result when a new resource is created."""
+
+    @model_serializer(mode="wrap")
+    def serialize_model(self, handler):
+        optional_fields = set(["multiselect_values"])
+        serialized = handler(self)
+        m = {}
+
+        for n, f in type(self).model_fields.items():
+            k = f.alias or n
+            val = serialized.get(k, serialized.get(n))
+
+            if val != UNSET_SENTINEL:
+                if val is not None or k not in optional_fields:
+                    m[k] = val
+
+        return m
 
 
 PutV2ListsListEntriesNotFoundType = Literal["invalid_request_error",]
@@ -2281,6 +2313,7 @@ PutV2ListsListEntriesCurrencyCode = Literal[
     "KRW",
     "MYR",
     "MXN",
+    "MAD",
     "NTD",
     "NZD",
     "NGN",
@@ -2639,6 +2672,14 @@ PutV2ListsListEntriesEntryValueUnion = Annotated[
 ]
 
 
+PutV2ListsListEntriesUpsertResult = Literal[
+    "created",
+    "updated",
+    "unchanged",
+]
+r"""Whether the upsert created a new resource (`created`), updated an existing one (`updated`), or matched an existing one that already had the supplied values (`unchanged`)."""
+
+
 class PutV2ListsListEntriesDataResponseTypedDict(TypedDict):
     id: PutV2ListsListEntriesIDTypedDict
     parent_record_id: str
@@ -2649,6 +2690,8 @@ class PutV2ListsListEntriesDataResponseTypedDict(TypedDict):
     r"""When this entry was created."""
     entry_values: Dict[str, List[PutV2ListsListEntriesEntryValueUnionTypedDict]]
     r"""A list of attribute values for the list entry (not attribute values for its parent record)."""
+    upsert_result: PutV2ListsListEntriesUpsertResult
+    r"""Whether the upsert created a new resource (`created`), updated an existing one (`updated`), or matched an existing one that already had the supplied values (`unchanged`)."""
 
 
 class PutV2ListsListEntriesDataResponse(BaseModel):
@@ -2665,6 +2708,9 @@ class PutV2ListsListEntriesDataResponse(BaseModel):
 
     entry_values: Dict[str, List[PutV2ListsListEntriesEntryValueUnion]]
     r"""A list of attribute values for the list entry (not attribute values for its parent record)."""
+
+    upsert_result: PutV2ListsListEntriesUpsertResult
+    r"""Whether the upsert created a new resource (`created`), updated an existing one (`updated`), or matched an existing one that already had the supplied values (`unchanged`)."""
 
 
 class PutV2ListsListEntriesResponseTypedDict(TypedDict):

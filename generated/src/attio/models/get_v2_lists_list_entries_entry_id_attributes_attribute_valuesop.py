@@ -49,7 +49,7 @@ class GetV2ListsListEntriesEntryIDAttributesAttributeValuesRequest(BaseModel):
     limit: Annotated[
         Optional[int],
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
-    ] = None
+    ] = 200
 
     offset: Annotated[
         Optional[int],
@@ -2533,6 +2533,7 @@ GetV2ListsListEntriesEntryIDAttributesAttributeValuesCurrencyCode = Literal[
     "KRW",
     "MYR",
     "MXN",
+    "MAD",
     "NTD",
     "NZD",
     "NGN",
