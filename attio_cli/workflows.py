@@ -216,6 +216,68 @@ def add_person(query: PersonUpsertQuery, client: SDK) -> dict[str, Any]:
     )
 
 
+def _phone_only_update(
+    query: PersonUpsertQuery,
+    client: SDK,
+    normalized_email: str,
+    warnings: list[dict[str, Any]],
+    skipped: list[dict[str, str]],
+) -> dict[str, Any] | None:
+    """Delegate a phone-only update to attio_workflows; None means use legacy."""
+    only_phone = (
+        query.phone is not None
+        and not any(
+            value is not None
+            for value in (
+                query.first_name,
+                query.last_name,
+                query.job_title,
+                query.linkedin,
+                query.location,
+                query.country_code,
+                query.company_domain,
+                query.notes,
+            )
+        )
+        and not query.additional_emails
+        and not query.replace_emails
+        and not skipped
+    )
+    if not only_phone:
+        return None
+    from attio_workflows import AttioTransport, set_person_phone
+    from attio_workflows.errors import (
+        AmbiguousError as _Ambiguous,
+        NotFoundError as _NotFound,
+        WorkflowError as _WorkflowError,
+    )
+
+    try:
+        delegated = set_person_phone(
+            AttioTransport(client),
+            normalized_email,
+            query.phone or "",
+            country_code=query.phone_country_code or "US",
+            preserve_original=True,
+        )
+    except _NotFound as exc:
+        msg_1 = "record_not_found"
+        raise CLIError(msg_1, str(exc), field="email") from None
+    except _Ambiguous as exc:
+        msg_1 = "multiple_matches"
+        raise CLIError(msg_1, str(exc), field="email") from None
+    except _WorkflowError as exc:
+        if exc.code != "invalid_value":
+            raise CLIError(exc.code, str(exc), field=exc.field) from None
+        return None  # fall through to the legacy path
+    return _result_envelope(
+        action="updated",
+        record=delegated.person,
+        warnings=[*warnings, *delegated.warnings],
+        skipped=list(skipped),
+    )
+
+
 def update_person(query: PersonUpsertQuery, client: SDK) -> dict[str, Any]:
     email = query.email.strip()
     normalized = _normalized_email(email)
@@ -247,6 +309,17 @@ def update_person(query: PersonUpsertQuery, client: SDK) -> dict[str, Any]:
             msg,
         )
     warnings, skipped = _validation_warnings(query)
+    # Phone-only updates delegate to the shared attio_workflows implementation
+    # (resolve -> write -> read-back verify), preserving the CLI envelope.
+    delegated_envelope = _phone_only_update(
+        query,
+        client,
+        normalized,
+        warnings,
+        skipped,
+    )
+    if delegated_envelope is not None:
+        return delegated_envelope
     matches = _query_records(client, "people", {"email_addresses": normalized})
     if not matches:
         msg_0 = "record_not_found"

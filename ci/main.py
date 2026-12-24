@@ -126,7 +126,7 @@ async def cmd_pyrefly(ns: argparse.Namespace) -> int:
         [
             "uv", "run", "--with", PYREFLY_SPEC, "pyrefly", "check",
             "--python-interpreter-path", "/venv/bin/python", "--search-path", ".",
-            "--site-package-path", "generated/src", *paths,
+            "--site-package-path", "generated/src", "--site-package-path", "src", *paths,
         ],
     )  # fmt: skip
 

@@ -27,8 +27,8 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
-where = ["generated/src", "."]
-include = ["attio*"]
+where = ["generated/src", "src", "."]
+include = ["attio*", "attio_workflows*"]
 
 [tool.setuptools.package-data]
 "*" = ["py.typed"]
@@ -39,12 +39,12 @@ build-backend = "setuptools.build_meta"
 
 [tool.pytest.ini_options]
 asyncio_default_fixture_loop_scope = "function"
-pythonpath = ["generated/src", "."]
+pythonpath = ["generated/src", "src", "."]
 
 [tool.mypy]
 disable_error_code = "misc"
 explicit_package_bases = true
-mypy_path = "generated/src:."
+mypy_path = "generated/src:src:."
 
 [[tool.mypy.overrides]]
 module = "typing_inspect"

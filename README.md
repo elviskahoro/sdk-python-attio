@@ -410,6 +410,44 @@ Attribute slugs and types differ between workspaces. List them with `sdk.attribu
 
 ## Common Workflows
 
+### End-to-end Python workflows (`attio_workflows`)
+
+The hand-written `attio_workflows` package (under `src/`, separate from the generated SDK) bundles the common agent/CRM jobs into single typed calls: resolve exactly one record, preview with `dry_run=True`, write once, then read back and verify. Ambiguity raises `AmbiguousError`, a miss raises `NotFoundError`, and a `partial_success` envelope is a failure. `ATTIO_API_KEY` is read from the environment only. The CLI's phone-update path delegates to the same implementation.
+
+```python
+from attio_workflows import AttioWorkflows
+
+workflows = AttioWorkflows.from_env()
+
+# 1. Set a person's phone in one call (resolve -> write -> verify).
+result = workflows.set_person_phone("person@example.com", "415-555-0132")
+print(result.record_url)
+
+# 2. Idempotent ensure: create if absent, update if present.
+workflows.ensure_person("person@example.com", {"name": "Ada Lovelace"})
+workflows.ensure_company("example.com")
+
+# 3. Contact intake: person + company link + note, one summary back.
+intake = workflows.contact_intake(
+    "Ada Lovelace", "person@example.com",
+    phone="415-555-0132", company_domain="example.com", notes="Met at the conference",
+)
+
+# 4. Notes by identity, never raw record IDs.
+workflows.add_note_for_person("person@example.com", "Follow-up", "Sent the deck")
+workflows.add_note_for_company("example.com", "Call", "Intro call done")
+
+# 5. Resumable batch: re-run with result.failed_records to retry only failures.
+batch = workflows.batch_upsert_people([{"email": "person@example.com", "job_title": "Lead"}])
+retry = workflows.batch_upsert_people(batch.failed_records)
+
+# 6. Report-then-apply a field backfill.
+missing = workflows.find_people_missing("phone_numbers")
+workflows.apply_updates([{"email": "person@example.com", "fields": {"phone": "415-555-0132"}}])
+```
+
+Pass `dry_run=True` to any workflow to get the planned changes back in `result.preview` without writing.
+
 ### Query people, with a filter and pagination
 
 ```python
