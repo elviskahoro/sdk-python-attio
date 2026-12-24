@@ -2376,6 +2376,7 @@ PostV2ObjectsObjectRecordsQueryCurrencyCode = Literal[
     "KRW",
     "MYR",
     "MXN",
+    "MAD",
     "NTD",
     "NZD",
     "NGN",

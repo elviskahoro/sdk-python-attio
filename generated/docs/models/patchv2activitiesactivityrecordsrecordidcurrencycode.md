@@ -37,6 +37,7 @@ value: PatchV2ActivitiesActivityRecordsRecordIDCurrencyCode = "ARS"
 - `"KRW"`
 - `"MYR"`
 - `"MXN"`
+- `"MAD"`
 - `"NTD"`
 - `"NZD"`
 - `"NGN"`

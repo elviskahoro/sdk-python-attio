@@ -531,6 +531,9 @@ class Entries(BaseSDK):
             models.PutV2ListsListEntriesDataRequest,
             models.PutV2ListsListEntriesDataRequestTypedDict,
         ],
+        multiselect_values: Optional[
+            models.PutV2ListsListEntriesMultiselectValues
+        ] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
         timeout_ms: Optional[int] = None,
@@ -538,7 +541,7 @@ class Entries(BaseSDK):
     ) -> models.PutV2ListsListEntriesResponse:
         r"""Upsert a list entry by parent
 
-        Use this endpoint to create or update a list entry for a given parent record. If an entry with the specified parent record is found, that entry will be updated. If no such entry is found, a new entry will be created instead. If there are multiple entries with the same parent record, this endpoint with return the \"MULTIPLE_MATCH_RESULTS\" error. When writing to multi-select attributes, all values will be either created or deleted as necessary to match the list of values supplied in the request body.
+        Use this endpoint to create or update a list entry for a given parent record. If an entry with the specified parent record is found, that entry will be updated. If no such entry is found, a new entry will be created instead. If there are multiple entries with the same parent record, this endpoint with return the \"MULTIPLE_MATCH_RESULTS\" error.
 
         Required scopes: `list_entry:read-write`, `list_configuration:read`.
 
@@ -546,6 +549,7 @@ class Entries(BaseSDK):
 
         :param list_id:
         :param data:
+        :param multiselect_values: How to write values to multiselect attributes when an existing resource is updated. `replace` (the default) creates or deletes values as necessary to match the list of supplied values. `add` creates the supplied values that do not already exist and keeps all existing values. With `add`, an empty list does not remove values. Both options give the same result when a new resource is created.
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
@@ -563,6 +567,7 @@ class Entries(BaseSDK):
 
         request = models.PutV2ListsListEntriesRequest(
             list_id=list_id,
+            multiselect_values=multiselect_values,
             request_body=models.PutV2ListsListEntriesRequestBody(
                 data=utils.get_pydantic_model(
                     data, models.PutV2ListsListEntriesDataRequest
@@ -656,6 +661,9 @@ class Entries(BaseSDK):
             models.PutV2ListsListEntriesDataRequest,
             models.PutV2ListsListEntriesDataRequestTypedDict,
         ],
+        multiselect_values: Optional[
+            models.PutV2ListsListEntriesMultiselectValues
+        ] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
         timeout_ms: Optional[int] = None,
@@ -663,7 +671,7 @@ class Entries(BaseSDK):
     ) -> models.PutV2ListsListEntriesResponse:
         r"""Upsert a list entry by parent
 
-        Use this endpoint to create or update a list entry for a given parent record. If an entry with the specified parent record is found, that entry will be updated. If no such entry is found, a new entry will be created instead. If there are multiple entries with the same parent record, this endpoint with return the \"MULTIPLE_MATCH_RESULTS\" error. When writing to multi-select attributes, all values will be either created or deleted as necessary to match the list of values supplied in the request body.
+        Use this endpoint to create or update a list entry for a given parent record. If an entry with the specified parent record is found, that entry will be updated. If no such entry is found, a new entry will be created instead. If there are multiple entries with the same parent record, this endpoint with return the \"MULTIPLE_MATCH_RESULTS\" error.
 
         Required scopes: `list_entry:read-write`, `list_configuration:read`.
 
@@ -671,6 +679,7 @@ class Entries(BaseSDK):
 
         :param list_id:
         :param data:
+        :param multiselect_values: How to write values to multiselect attributes when an existing resource is updated. `replace` (the default) creates or deletes values as necessary to match the list of supplied values. `add` creates the supplied values that do not already exist and keeps all existing values. With `add`, an empty list does not remove values. Both options give the same result when a new resource is created.
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
@@ -688,6 +697,7 @@ class Entries(BaseSDK):
 
         request = models.PutV2ListsListEntriesRequest(
             list_id=list_id,
+            multiselect_values=multiselect_values,
             request_body=models.PutV2ListsListEntriesRequestBody(
                 data=utils.get_pydantic_model(
                     data, models.PutV2ListsListEntriesDataRequest
@@ -1726,7 +1736,7 @@ class Entries(BaseSDK):
         entry_id: str,
         attribute: str,
         show_historic: Optional[bool] = False,
-        limit: Optional[int] = None,
+        limit: Optional[int] = 200,
         offset: Optional[int] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
@@ -1841,7 +1851,7 @@ class Entries(BaseSDK):
         entry_id: str,
         attribute: str,
         show_historic: Optional[bool] = False,
-        limit: Optional[int] = None,
+        limit: Optional[int] = 200,
         offset: Optional[int] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,

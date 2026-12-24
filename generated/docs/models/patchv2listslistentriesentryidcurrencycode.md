@@ -37,6 +37,7 @@ value: PatchV2ListsListEntriesEntryIDCurrencyCode = "ARS"
 - `"KRW"`
 - `"MYR"`
 - `"MXN"`
+- `"MAD"`
 - `"NTD"`
 - `"NZD"`
 - `"NGN"`

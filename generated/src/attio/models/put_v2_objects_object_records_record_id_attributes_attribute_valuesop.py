@@ -2643,6 +2643,7 @@ PutV2ObjectsObjectRecordsRecordIDAttributesAttributeValuesCurrencyCode = Literal
     "KRW",
     "MYR",
     "MXN",
+    "MAD",
     "NTD",
     "NZD",
     "NGN",

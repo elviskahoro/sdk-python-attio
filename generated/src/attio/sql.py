@@ -28,7 +28,7 @@ class SQL(BaseSDK):
     ) -> models.PostV2SQLResponse:
         r"""Query SQL
 
-        Query records and lists with SQL. Your workspace must be on the Enterprise plan in order to access this endpoint.
+        Query records and lists with SQL. Your workspace must be on the Ultra plan in order to access this endpoint.
 
         To query records, you will need the `object_configuration:read` and `record_permission:read` scopes.
 
@@ -145,7 +145,7 @@ class SQL(BaseSDK):
     ) -> models.PostV2SQLResponse:
         r"""Query SQL
 
-        Query records and lists with SQL. Your workspace must be on the Enterprise plan in order to access this endpoint.
+        Query records and lists with SQL. Your workspace must be on the Ultra plan in order to access this endpoint.
 
         To query records, you will need the `object_configuration:read` and `record_permission:read` scopes.
 

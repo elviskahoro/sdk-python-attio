@@ -37,6 +37,7 @@ value: PutV2ObjectsObjectRecordsRecordIDCurrencyCode = "ARS"
 - `"KRW"`
 - `"MYR"`
 - `"MXN"`
+- `"MAD"`
 - `"NTD"`
 - `"NZD"`
 - `"NGN"`

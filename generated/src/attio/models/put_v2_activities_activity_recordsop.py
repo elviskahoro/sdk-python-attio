@@ -13,8 +13,15 @@ from attio.utils import (
 )
 from datetime import datetime
 from pydantic import Discriminator, Tag, model_serializer
-from typing import Any, Dict, List, Literal, Union
+from typing import Any, Dict, List, Literal, Optional, Union
 from typing_extensions import Annotated, NotRequired, TypeAliasType, TypedDict
+
+
+PutV2ActivitiesActivityRecordsMultiselectValues = Literal[
+    "replace",
+    "add",
+]
+r"""How to write values to multiselect attributes when an existing resource is updated. `replace` (the default) creates or deletes values as necessary to match the list of supplied values. `add` creates the supplied values that do not already exist and keeps all existing values. With `add`, an empty list does not remove values. Both options give the same result when a new resource is created."""
 
 
 class PutV2ActivitiesActivityRecordsDataRequestTypedDict(TypedDict):
@@ -39,6 +46,8 @@ class PutV2ActivitiesActivityRecordsRequestTypedDict(TypedDict):
     activity: str
     matching_attribute: str
     request_body: PutV2ActivitiesActivityRecordsRequestBodyTypedDict
+    multiselect_values: NotRequired[PutV2ActivitiesActivityRecordsMultiselectValues]
+    r"""How to write values to multiselect attributes when an existing resource is updated. `replace` (the default) creates or deletes values as necessary to match the list of supplied values. `add` creates the supplied values that do not already exist and keeps all existing values. With `add`, an empty list does not remove values. Both options give the same result when a new resource is created."""
 
 
 class PutV2ActivitiesActivityRecordsRequest(BaseModel):
@@ -54,6 +63,28 @@ class PutV2ActivitiesActivityRecordsRequest(BaseModel):
         PutV2ActivitiesActivityRecordsRequestBody,
         FieldMetadata(request=RequestMetadata(media_type="application/json")),
     ]
+
+    multiselect_values: Annotated[
+        Optional[PutV2ActivitiesActivityRecordsMultiselectValues],
+        FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
+    ] = None
+    r"""How to write values to multiselect attributes when an existing resource is updated. `replace` (the default) creates or deletes values as necessary to match the list of supplied values. `add` creates the supplied values that do not already exist and keeps all existing values. With `add`, an empty list does not remove values. Both options give the same result when a new resource is created."""
+
+    @model_serializer(mode="wrap")
+    def serialize_model(self, handler):
+        optional_fields = set(["multiselect_values"])
+        serialized = handler(self)
+        m = {}
+
+        for n, f in type(self).model_fields.items():
+            k = f.alias or n
+            val = serialized.get(k, serialized.get(n))
+
+            if val != UNSET_SENTINEL:
+                if val is not None or k not in optional_fields:
+                    m[k] = val
+
+        return m
 
 
 PutV2ActivitiesActivityRecordsConflictType = Literal["invalid_request_error",]
@@ -2294,6 +2325,7 @@ PutV2ActivitiesActivityRecordsCurrencyCode = Literal[
     "KRW",
     "MYR",
     "MXN",
+    "MAD",
     "NTD",
     "NZD",
     "NGN",
@@ -2656,12 +2688,22 @@ PutV2ActivitiesActivityRecordsValueUnion = Annotated[
 ]
 
 
+PutV2ActivitiesActivityRecordsUpsertResult = Literal[
+    "created",
+    "updated",
+    "unchanged",
+]
+r"""Whether the upsert created a new resource (`created`), updated an existing one (`updated`), or matched an existing one that already had the supplied values (`unchanged`)."""
+
+
 class PutV2ActivitiesActivityRecordsDataResponseTypedDict(TypedDict):
     id: PutV2ActivitiesActivityRecordsIDTypedDict
     created_at: str
     r"""When this activity record was created."""
     values: Dict[str, List[PutV2ActivitiesActivityRecordsValueUnionTypedDict]]
     r"""A record type with an attribute `api_slug` as the key, and an array of value objects as the values."""
+    upsert_result: PutV2ActivitiesActivityRecordsUpsertResult
+    r"""Whether the upsert created a new resource (`created`), updated an existing one (`updated`), or matched an existing one that already had the supplied values (`unchanged`)."""
 
 
 class PutV2ActivitiesActivityRecordsDataResponse(BaseModel):
@@ -2672,6 +2714,9 @@ class PutV2ActivitiesActivityRecordsDataResponse(BaseModel):
 
     values: Dict[str, List[PutV2ActivitiesActivityRecordsValueUnion]]
     r"""A record type with an attribute `api_slug` as the key, and an array of value objects as the values."""
+
+    upsert_result: PutV2ActivitiesActivityRecordsUpsertResult
+    r"""Whether the upsert created a new resource (`created`), updated an existing one (`updated`), or matched an existing one that already had the supplied values (`unchanged`)."""
 
 
 class PutV2ActivitiesActivityRecordsResponseTypedDict(TypedDict):

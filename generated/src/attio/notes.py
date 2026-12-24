@@ -14,7 +14,7 @@ class Notes(BaseSDK):
     def get_v2_notes(
         self,
         *,
-        limit: Optional[int] = None,
+        limit: Optional[int] = 10,
         offset: Optional[int] = None,
         parent_object: Optional[str] = None,
         parent_record_id: Optional[str] = None,
@@ -119,7 +119,7 @@ class Notes(BaseSDK):
     async def get_v2_notes_async(
         self,
         *,
-        limit: Optional[int] = None,
+        limit: Optional[int] = 10,
         offset: Optional[int] = None,
         parent_object: Optional[str] = None,
         parent_record_id: Optional[str] = None,

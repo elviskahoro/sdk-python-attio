@@ -24,7 +24,7 @@ class GetV2ThreadsThreadIDRequest(BaseModel):
     limit: Annotated[
         Optional[int],
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
-    ] = None
+    ] = 250
 
     cursor: Annotated[
         Optional[str],

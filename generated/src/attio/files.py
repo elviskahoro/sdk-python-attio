@@ -29,8 +29,6 @@ class Files(BaseSDK):
 
         Lists internal files, externally connected files and folders for a specific record. Use the `object` and `record_id` query parameters to specify the record. Optional query parameters may be provided to filter results by storage provider or parent folder.
 
-        This endpoint is in beta. We will aim to avoid breaking changes, but small updates may be made as we roll out to more users.
-
         Required scopes: `object_configuration:read`, `record_permission:read`, `file:read`.
 
         Supported token levels: `workspace`, `user`.
@@ -98,7 +96,7 @@ class Files(BaseSDK):
                 oauth2_scopes=None,
                 security_source=self.sdk_configuration.security,
                 tags=["Files"],
-                extensions={"x-mint": {"metadata": {"tag": "BETA"}}},
+                extensions=None,
             ),
             request=req,
             is_error_status_code=lambda c: utils.match_status_codes(["4XX", "5XX"], c),
@@ -134,8 +132,6 @@ class Files(BaseSDK):
 
         Lists internal files, externally connected files and folders for a specific record. Use the `object` and `record_id` query parameters to specify the record. Optional query parameters may be provided to filter results by storage provider or parent folder.
 
-        This endpoint is in beta. We will aim to avoid breaking changes, but small updates may be made as we roll out to more users.
-
         Required scopes: `object_configuration:read`, `record_permission:read`, `file:read`.
 
         Supported token levels: `workspace`, `user`.
@@ -203,7 +199,7 @@ class Files(BaseSDK):
                 oauth2_scopes=None,
                 security_source=self.sdk_configuration.security,
                 tags=["Files"],
-                extensions={"x-mint": {"metadata": {"tag": "BETA"}}},
+                extensions=None,
             ),
             request=req,
             is_error_status_code=lambda c: utils.match_status_codes(["4XX", "5XX"], c),
@@ -233,8 +229,6 @@ class Files(BaseSDK):
         r"""Create a folder
 
         Creates a native folder entry or a connected file/folder entry on an object record.
-
-        This endpoint is in beta. We will aim to avoid breaking changes, but small updates may be made as we roll out to more users.
 
         Required scopes: `file:read-write`, `object_configuration:read`, `record_permission:read`.
 
@@ -296,7 +290,7 @@ class Files(BaseSDK):
                 oauth2_scopes=None,
                 security_source=self.sdk_configuration.security,
                 tags=["Files"],
-                extensions={"x-mint": {"metadata": {"tag": "BETA"}}},
+                extensions=None,
             ),
             request=req,
             is_error_status_code=lambda c: utils.match_status_codes(["4XX", "5XX"], c),
@@ -326,8 +320,6 @@ class Files(BaseSDK):
         r"""Create a folder
 
         Creates a native folder entry or a connected file/folder entry on an object record.
-
-        This endpoint is in beta. We will aim to avoid breaking changes, but small updates may be made as we roll out to more users.
 
         Required scopes: `file:read-write`, `object_configuration:read`, `record_permission:read`.
 
@@ -389,7 +381,7 @@ class Files(BaseSDK):
                 oauth2_scopes=None,
                 security_source=self.sdk_configuration.security,
                 tags=["Files"],
-                extensions={"x-mint": {"metadata": {"tag": "BETA"}}},
+                extensions=None,
             ),
             request=req,
             is_error_status_code=lambda c: utils.match_status_codes(["4XX", "5XX"], c),
@@ -426,8 +418,6 @@ class Files(BaseSDK):
         Uploads a file to native Attio storage for a record. Send multipart/form-data with a single binary field named `file` together with the body fields `object`, `record_id`, and optional `parent_folder_id`. Maximum file size is 50 MB.
 
         This endpoint is rate limited to 1 request per second.
-
-        This endpoint is in beta. We will aim to avoid breaking changes, but small updates may be made as we roll out to more users.
 
         Required scopes: `file:read-write`, `object_configuration:read`, `record_permission:read`.
 
@@ -495,7 +485,7 @@ class Files(BaseSDK):
                 oauth2_scopes=None,
                 security_source=self.sdk_configuration.security,
                 tags=["Files"],
-                extensions={"x-mint": {"metadata": {"tag": "BETA"}}},
+                extensions=None,
             ),
             request=req,
             is_error_status_code=lambda c: utils.match_status_codes(["4XX", "5XX"], c),
@@ -539,8 +529,6 @@ class Files(BaseSDK):
 
         This endpoint is rate limited to 1 request per second.
 
-        This endpoint is in beta. We will aim to avoid breaking changes, but small updates may be made as we roll out to more users.
-
         Required scopes: `file:read-write`, `object_configuration:read`, `record_permission:read`.
 
         Supported token levels: `workspace`, `user`.
@@ -607,7 +595,7 @@ class Files(BaseSDK):
                 oauth2_scopes=None,
                 security_source=self.sdk_configuration.security,
                 tags=["Files"],
-                extensions={"x-mint": {"metadata": {"tag": "BETA"}}},
+                extensions=None,
             ),
             request=req,
             is_error_status_code=lambda c: utils.match_status_codes(["4XX", "5XX"], c),
@@ -644,8 +632,6 @@ class Files(BaseSDK):
 
         Get a single file entry by ID.
 
-        This endpoint is in beta. We will aim to avoid breaking changes, but small updates may be made as we roll out to more users.
-
         Required scopes: `file:read`, `object_configuration:read`, `record_permission:read`.
 
         Supported token levels: `workspace`, `user`.
@@ -703,7 +689,7 @@ class Files(BaseSDK):
                 oauth2_scopes=None,
                 security_source=self.sdk_configuration.security,
                 tags=["Files"],
-                extensions={"x-mint": {"metadata": {"tag": "BETA"}}},
+                extensions=None,
             ),
             request=req,
             is_error_status_code=lambda c: utils.match_status_codes(["4XX", "5XX"], c),
@@ -740,8 +726,6 @@ class Files(BaseSDK):
 
         Get a single file entry by ID.
 
-        This endpoint is in beta. We will aim to avoid breaking changes, but small updates may be made as we roll out to more users.
-
         Required scopes: `file:read`, `object_configuration:read`, `record_permission:read`.
 
         Supported token levels: `workspace`, `user`.
@@ -799,7 +783,7 @@ class Files(BaseSDK):
                 oauth2_scopes=None,
                 security_source=self.sdk_configuration.security,
                 tags=["Files"],
-                extensions={"x-mint": {"metadata": {"tag": "BETA"}}},
+                extensions=None,
             ),
             request=req,
             is_error_status_code=lambda c: utils.match_status_codes(["4XX", "5XX"], c),
@@ -836,8 +820,6 @@ class Files(BaseSDK):
 
         Delete a single file by ID. Deleting a folder will delete all of its descendants.
 
-        This endpoint is in beta. We will aim to avoid breaking changes, but small updates may be made as we roll out to more users.
-
         Required scopes: `file:read-write`, `object_configuration:read`, `record_permission:read`.
 
         Supported token levels: `workspace`, `user`.
@@ -895,7 +877,7 @@ class Files(BaseSDK):
                 oauth2_scopes=None,
                 security_source=self.sdk_configuration.security,
                 tags=["Files"],
-                extensions={"x-mint": {"metadata": {"tag": "BETA"}}},
+                extensions=None,
             ),
             request=req,
             is_error_status_code=lambda c: utils.match_status_codes(["4XX", "5XX"], c),
@@ -932,8 +914,6 @@ class Files(BaseSDK):
 
         Delete a single file by ID. Deleting a folder will delete all of its descendants.
 
-        This endpoint is in beta. We will aim to avoid breaking changes, but small updates may be made as we roll out to more users.
-
         Required scopes: `file:read-write`, `object_configuration:read`, `record_permission:read`.
 
         Supported token levels: `workspace`, `user`.
@@ -991,7 +971,7 @@ class Files(BaseSDK):
                 oauth2_scopes=None,
                 security_source=self.sdk_configuration.security,
                 tags=["Files"],
-                extensions={"x-mint": {"metadata": {"tag": "BETA"}}},
+                extensions=None,
             ),
             request=req,
             is_error_status_code=lambda c: utils.match_status_codes(["4XX", "5XX"], c),
@@ -1027,8 +1007,6 @@ class Files(BaseSDK):
         r"""Download a file
 
         Downloads a file by redirecting to a signed URL.
-
-        This endpoint is in beta. We will aim to avoid breaking changes, but small updates may be made as we roll out to more users.
 
         Required scopes: `object_configuration:read`, `record_permission:read`, `file:read`.
 
@@ -1087,7 +1065,7 @@ class Files(BaseSDK):
                 oauth2_scopes=None,
                 security_source=self.sdk_configuration.security,
                 tags=["Files"],
-                extensions={"x-mint": {"metadata": {"tag": "BETA"}}},
+                extensions=None,
             ),
             request=req,
             is_error_status_code=lambda c: utils.match_status_codes(["4XX", "5XX"], c),
@@ -1119,8 +1097,6 @@ class Files(BaseSDK):
         r"""Download a file
 
         Downloads a file by redirecting to a signed URL.
-
-        This endpoint is in beta. We will aim to avoid breaking changes, but small updates may be made as we roll out to more users.
 
         Required scopes: `object_configuration:read`, `record_permission:read`, `file:read`.
 
@@ -1179,7 +1155,7 @@ class Files(BaseSDK):
                 oauth2_scopes=None,
                 security_source=self.sdk_configuration.security,
                 tags=["Files"],
-                extensions={"x-mint": {"metadata": {"tag": "BETA"}}},
+                extensions=None,
             ),
             request=req,
             is_error_status_code=lambda c: utils.match_status_codes(["4XX", "5XX"], c),

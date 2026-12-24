@@ -3,10 +3,10 @@
 import importlib.metadata
 
 __title__: str = "attio"
-__version__: str = "0.28.16"
+__version__: str = "0.28.17"
 __openapi_doc_version__: str = "2.0.0"
 __gen_version__: str = "2.952.5"
-__user_agent__: str = "speakeasy-sdk/python 0.28.16 2.952.5 2.0.0 attio"
+__user_agent__: str = "speakeasy-sdk/python 0.28.17 2.952.5 2.0.0 attio"
 
 try:
     if __package__ is not None:

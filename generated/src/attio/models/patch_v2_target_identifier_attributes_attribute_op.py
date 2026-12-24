@@ -106,6 +106,7 @@ PatchV2TargetIdentifierAttributesAttributeDefaultCurrencyCode = Literal[
     "KRW",
     "MYR",
     "MXN",
+    "MAD",
     "NTD",
     "NZD",
     "NGN",

@@ -14,7 +14,7 @@ class Tasks(BaseSDK):
     def get_v2_tasks(
         self,
         *,
-        limit: Optional[int] = None,
+        limit: Optional[int] = 500,
         offset: Optional[int] = None,
         sort: Optional[models.GetV2TasksSort] = None,
         linked_object: Optional[str] = None,
@@ -120,7 +120,7 @@ class Tasks(BaseSDK):
     async def get_v2_tasks_async(
         self,
         *,
-        limit: Optional[int] = None,
+        limit: Optional[int] = 500,
         offset: Optional[int] = None,
         sort: Optional[models.GetV2TasksSort] = None,
         linked_object: Optional[str] = None,

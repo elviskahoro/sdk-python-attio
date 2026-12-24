@@ -2258,6 +2258,7 @@ PostV2ListsListEntriesCurrencyCode = Literal[
     "KRW",
     "MYR",
     "MXN",
+    "MAD",
     "NTD",
     "NZD",
     "NGN",

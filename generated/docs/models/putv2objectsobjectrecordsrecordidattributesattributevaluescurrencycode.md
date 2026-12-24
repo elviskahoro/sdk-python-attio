@@ -37,6 +37,7 @@ value: PutV2ObjectsObjectRecordsRecordIDAttributesAttributeValuesCurrencyCode = 
 - `"KRW"`
 - `"MYR"`
 - `"MXN"`
+- `"MAD"`
 - `"NTD"`
 - `"NZD"`
 - `"NGN"`
