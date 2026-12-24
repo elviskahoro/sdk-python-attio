@@ -3,6 +3,7 @@
   "venv": ".venv",
   "reportGeneralTypeIssues": "none",
   "extraPaths": [
-    "generated/src"
+    "generated/src",
+    "src"
   ]
 }

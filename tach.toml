@@ -56,12 +56,19 @@ exclude = [
   "_bench_data",
 ]
 
+# Hand-written workflow library. Uses the SDK only via duck-typed transports.
+[[modules]]
+path = "src/attio_workflows"
+layer = "edge"
+visibility = ["tests", "attio_cli"]
+depends_on = []
+
 # Hand-written CLI. Uses the SDK (`attio`, external to the graph).
 [[modules]]
 path = "attio_cli"
 layer = "edge"
 visibility = ["tests"]
-depends_on = []
+depends_on = ["attio_workflows"]
 
 # Release and generation tooling. Standalone.
 [[modules]]

@@ -243,6 +243,56 @@ def update_person(query: PersonUpsertQuery, client: SDK) -> dict[str, Any]:
             msg,
         )
     warnings, skipped = _validation_warnings(query)
+    # Phone-only updates delegate to the shared attio_workflows implementation
+    # (resolve -> write -> read-back verify), preserving the CLI envelope.
+    _only_phone = (
+        query.phone is not None
+        and not any(
+            value is not None
+            for value in (
+                query.first_name,
+                query.last_name,
+                query.job_title,
+                query.linkedin,
+                query.location,
+                query.country_code,
+                query.company_domain,
+                query.notes,
+            )
+        )
+        and not query.additional_emails
+        and not query.replace_emails
+        and not skipped
+    )
+    if _only_phone:
+        from attio_workflows import AttioTransport, set_person_phone
+        from attio_workflows.errors import AmbiguousError as _Ambiguous
+        from attio_workflows.errors import NotFoundError as _NotFound
+        from attio_workflows.errors import WorkflowError as _WorkflowError
+
+        try:
+            delegated = set_person_phone(
+                AttioTransport(client),
+                normalized,
+                query.phone or "",
+                country_code=query.phone_country_code or "US",
+                preserve_original=True,
+            )
+        except _NotFound as exc:
+            raise CLIError("record_not_found", str(exc), field="email") from None
+        except _Ambiguous as exc:
+            raise CLIError("multiple_matches", str(exc), field="email") from None
+        except _WorkflowError as exc:
+            if exc.code != "invalid_value":
+                raise CLIError(exc.code, str(exc), field=exc.field) from None
+            delegated = None  # fall through to the legacy path below
+        if delegated is not None:
+            return _result_envelope(
+                action="updated",
+                record=delegated.person,
+                warnings=[*warnings, *delegated.warnings],
+                skipped=list(skipped),
+            )
     matches = _query_records(client, "people", {"email_addresses": normalized})
     if not matches:
         msg_0 = "record_not_found"
