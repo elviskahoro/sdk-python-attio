@@ -54,14 +54,14 @@ def _matches(expected: object, stored: object) -> bool:
         expected_id = expected.get("target_record_id")
         if expected_id is not None:
             return str(
-                _get(stored, "target_record_id") or _get(stored, "record_id") or ""
+                _get(stored, "target_record_id") or _get(stored, "record_id") or "",
             ) == str(expected_id)
         domains = expected.get("domains") or []
         want = {
             str(
                 _scalar(d)
                 if not isinstance(d, Mapping)
-                else d.get("domain") or _scalar(d)
+                else d.get("domain") or _scalar(d),
             ).casefold()
             for d in domains
         }
@@ -71,7 +71,7 @@ def _matches(expected: object, stored: object) -> bool:
             str(
                 d.get("domain")
                 if isinstance(d, Mapping)
-                else _get(d, "domain") or _scalar(d)
+                else _get(d, "domain") or _scalar(d),
             ).casefold()
             for d in stored_list
         }
@@ -92,7 +92,7 @@ def verify_fields(transport_record: Record, expected_values: Mapping[str, Any]) 
             # Clear operation: only verifies when the field is now empty.
             if stored:
                 raise VerificationError(
-                    field_name, [], [_scalar(s) for s in stored], record_id
+                    field_name, [], [_scalar(s) for s in stored], record_id,
                 )
             continue
         if field_name == "phone_numbers":
