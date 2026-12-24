@@ -8,14 +8,39 @@ from dataclasses import dataclass
 from .errors import InvalidPhoneError
 
 COUNTRY_CALLING_CODES: dict[str, str] = {
-    "US": "1", "CA": "1", "GB": "44", "IE": "353", "FR": "33", "DE": "49",
-    "ES": "34", "IT": "39", "NL": "31", "PT": "351", "SE": "46", "NO": "47",
-    "DK": "45", "FI": "358", "PL": "48", "IN": "91", "PK": "92", "BD": "880",
-    "JP": "81", "CN": "86", "KR": "82", "AU": "61", "NZ": "64", "BR": "55",
-    "MX": "52", "ZA": "27", "AE": "971", "SG": "65",
+    "US": "1",
+    "CA": "1",
+    "GB": "44",
+    "IE": "353",
+    "FR": "33",
+    "DE": "49",
+    "ES": "34",
+    "IT": "39",
+    "NL": "31",
+    "PT": "351",
+    "SE": "46",
+    "NO": "47",
+    "DK": "45",
+    "FI": "358",
+    "PL": "48",
+    "IN": "91",
+    "PK": "92",
+    "BD": "880",
+    "JP": "81",
+    "CN": "86",
+    "KR": "82",
+    "AU": "61",
+    "NZ": "64",
+    "BR": "55",
+    "MX": "52",
+    "ZA": "27",
+    "AE": "971",
+    "SG": "65",
 }
 MIN_DIGITS = 7
 MAX_DIGITS = 15
+NANP_NATIONAL_DIGITS = 10
+NANP_WITH_COUNTRY_DIGITS = 11
 
 
 @dataclass(frozen=True)
@@ -53,10 +78,12 @@ def normalize_phone(
     """
     raw = phone.strip()
     if not raw:
-        raise InvalidPhoneError("phone must not be empty")
+        msg = "phone must not be empty"
+        raise InvalidPhoneError(msg)
     if re.search(r"[A-Za-z]", raw):
-        raise InvalidPhoneError(f"phone contains letters: {phone!r}")
-    is_intl = raw.startswith("+") or raw.startswith("00")
+        msg = f"phone contains letters: {phone!r}"
+        raise InvalidPhoneError(msg)
+    is_intl = raw.startswith(("+", "00"))
     digits = _digits(raw[2:] if raw.startswith("00") else raw)
 
     if is_intl:
@@ -64,25 +91,38 @@ def normalize_phone(
             msg = f"international phone must have {MIN_DIGITS}-{MAX_DIGITS} digits: {phone!r}"
             raise InvalidPhoneError(msg)
         inferred = next(
-            (cc for cc, code in COUNTRY_CALLING_CODES.items() if digits.startswith(code)),
+            (
+                cc
+                for cc, code in COUNTRY_CALLING_CODES.items()
+                if digits.startswith(code)
+            ),
             None,
         )
-        return PhoneNumber(original=raw, e164=f"+{digits}", country_code=inferred, national_digits=digits)
+        return PhoneNumber(
+            original=raw,
+            e164=f"+{digits}",
+            country_code=inferred,
+            national_digits=digits,
+        )
 
     if country_code is None:
-        raise InvalidPhoneError(
+        msg_0 = (
             "a national phone number requires country_code (e.g. 'US'); "
             "or pass an E.164 number starting with '+'"
         )
+        raise InvalidPhoneError(
+            msg_0,
+        )
     cc = country_code.strip().upper()
     if not re.fullmatch(r"[A-Z]{2}", cc) or cc not in COUNTRY_CALLING_CODES:
-        raise InvalidPhoneError(f"unsupported country_code: {country_code!r}")
+        msg_0 = f"unsupported country_code: {country_code!r}"
+        raise InvalidPhoneError(msg_0)
     calling = COUNTRY_CALLING_CODES[cc]
     national = digits
     if cc in {"US", "CA"}:
-        if len(national) == 11 and national.startswith("1"):
+        if len(national) == NANP_WITH_COUNTRY_DIGITS and national.startswith("1"):
             national = national[1:]
-        if len(national) != 10:
+        if len(national) != NANP_NATIONAL_DIGITS:
             msg = f"{cc} phone numbers need 10 national digits: {phone!r}"
             raise InvalidPhoneError(msg)
     elif national.startswith("0"):
@@ -92,19 +132,24 @@ def normalize_phone(
         msg = f"phone must have {MIN_DIGITS}-{MAX_DIGITS} digits including country code: {phone!r}"
         raise InvalidPhoneError(msg)
     return PhoneNumber(
-        original=raw, e164=f"+{e164_digits}", country_code=cc, national_digits=national
+        original=raw,
+        e164=f"+{e164_digits}",
+        country_code=cc,
+        national_digits=national,
     )
 
 
 def phone_digits_match(stored: object, expected: PhoneNumber) -> bool:
     """Compare a stored original/country_code pair against the expected number."""
     if isinstance(stored, dict):
-        original = str(stored.get("original_phone_number") or stored.get("phone_number") or "")
+        original = str(
+            stored.get("original_phone_number") or stored.get("phone_number") or "",
+        )
     else:
         original = str(
             getattr(stored, "original_phone_number", None)
             or getattr(stored, "phone_number", None)
-            or ""
+            or "",
         )
     stored_digits = _digits(original)
     if not stored_digits:
@@ -115,5 +160,5 @@ def phone_digits_match(stored: object, expected: PhoneNumber) -> bool:
     if stored_digits == expected.national_digits:
         return True
     return stored_digits == _digits(expected.e164).removeprefix(
-        COUNTRY_CALLING_CODES.get(expected.country_code or "", "")
+        COUNTRY_CALLING_CODES.get(expected.country_code or "", ""),
     )

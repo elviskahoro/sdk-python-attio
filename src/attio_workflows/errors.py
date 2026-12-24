@@ -30,6 +30,7 @@ class WorkflowError(Exception):
         warnings: list[dict[str, Any]] | None = None,
         skipped_fields: list[dict[str, Any]] | None = None,
     ) -> None:
+        """Store the message, code, and envelope fields for typed handling."""
         super().__init__(message)
         self.message = message
         if code is not None:
@@ -48,6 +49,7 @@ class AmbiguousError(WorkflowError):
     code = "multiple_matches"
 
     def __init__(self, message: str, candidates: list[Candidate]) -> None:
+        """Store the ambiguous candidates for disambiguation."""
         super().__init__(message)
         self.candidates = candidates
 
@@ -56,13 +58,21 @@ class InvalidPhoneError(WorkflowError):
     code = "invalid_value"
 
     def __init__(self, message: str) -> None:
+        """Create an invalid-phone error tied to the phone field."""
         super().__init__(message, field="phone")
 
 
 class VerificationError(WorkflowError):
     code = "verification_failed"
 
-    def __init__(self, field: str, expected: Any, actual: Any, record_id: str | None = None) -> None:
+    def __init__(
+        self,
+        field: str,
+        expected: object,
+        actual: object,
+        record_id: str | None = None,
+    ) -> None:
+        """Record which field failed read-back verification and how."""
         super().__init__(
             f"Read-back verification failed for '{field}': expected {expected!r}, got {actual!r}.",
             field=field,

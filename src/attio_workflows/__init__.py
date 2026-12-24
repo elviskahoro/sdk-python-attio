@@ -9,6 +9,8 @@ Example:
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from .client import AttioTransport, MissingCredentialsError, api_key_from_env
 from .errors import (
     AmbiguousError,
@@ -47,6 +49,9 @@ from .workflows import (
     set_person_fields,
     set_person_phone,
 )
+
+if TYPE_CHECKING:
+    from attio import SDK
 
 __all__ = [
     "AmbiguousError",
@@ -100,35 +105,79 @@ class AttioWorkflows:
     """Facade binding a transport once, reused for search/write/verify."""
 
     def __init__(self, transport: Transport) -> None:
+        """Bind the transport reused by every workflow call."""
         self.transport = transport
 
     @classmethod
-    def from_client(cls, client: object) -> AttioWorkflows:
+    def from_client(cls, client: SDK) -> AttioWorkflows:
         return cls(AttioTransport(client))
 
     @classmethod
     def from_env(cls) -> AttioWorkflows:
         return cls(AttioTransport.from_env())
 
-    def set_person_phone(self, name_or_email: str, phone: str, **kwargs: object) -> SetPersonPhoneResult:
+    def set_person_phone(
+        self,
+        name_or_email: str,
+        phone: str,
+        **kwargs: object,
+    ) -> SetPersonPhoneResult:
         return set_person_phone(self.transport, name_or_email, phone, **kwargs)  # type: ignore[arg-type]
 
-    def set_person_fields(self, name_or_email: str, fields: dict, **kwargs: object) -> tuple:
+    def set_person_fields(
+        self,
+        name_or_email: str,
+        fields: dict,
+        **kwargs: object,
+    ) -> tuple:
         return set_person_fields(self.transport, name_or_email, fields, **kwargs)  # type: ignore[arg-type]
 
-    def ensure_person(self, email: str, fields: dict | None = None, **kwargs: object) -> EnsureResult:
+    def ensure_person(
+        self,
+        email: str,
+        fields: dict | None = None,
+        **kwargs: object,
+    ) -> EnsureResult:
         return ensure_person(self.transport, email, fields, **kwargs)  # type: ignore[arg-type]
 
-    def ensure_company(self, domain: str, values: dict | None = None, **kwargs: object) -> EnsureResult:
+    def ensure_company(
+        self,
+        domain: str,
+        values: dict | None = None,
+        **kwargs: object,
+    ) -> EnsureResult:
         return ensure_company(self.transport, domain, values, **kwargs)  # type: ignore[arg-type]
 
     def contact_intake(self, name: str, email: str, **kwargs: object) -> IntakeResult:
         return contact_intake(self.transport, name, email, **kwargs)  # type: ignore[arg-type]
 
-    def add_note_for_person(self, name_or_email: str, title: str, content: str, **kwargs: object) -> NoteResult:
-        return add_note_for_person(self.transport, name_or_email, title, content, **kwargs)  # type: ignore[arg-type]
+    def add_note_for_person(
+        self,
+        name_or_email: str,
+        title: str,
+        content: str,
+        *,
+        dry_run: bool = False,
+        strict: bool = True,
+        format_: str = "plaintext",
+    ) -> NoteResult:
+        return add_note_for_person(
+            self.transport,
+            name_or_email,
+            title,
+            content,
+            dry_run=dry_run,
+            strict=strict,
+            format_=format_,
+        )
 
-    def add_note_for_company(self, domain: str, title: str, content: str, **kwargs: object) -> NoteResult:
+    def add_note_for_company(
+        self,
+        domain: str,
+        title: str,
+        content: str,
+        **kwargs: object,
+    ) -> NoteResult:
         return add_note_for_company(self.transport, domain, title, content, **kwargs)  # type: ignore[arg-type]
 
     def batch_upsert_people(self, records: object, **kwargs: object) -> BatchResult:
