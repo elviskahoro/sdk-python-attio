@@ -345,6 +345,8 @@ def _diff_mapping(
 ) -> None:
     """Diff two mappings key by key."""
     for key in sorted(set(a) | set(b)):
+        if len(notes) >= limit:
+            return
         if key not in a:
             notes.append(f"{make_trail(trail, key)} added")
         elif key not in b:
@@ -361,7 +363,7 @@ def _diff_sequence(
     limit: int,
 ) -> None:
     """Diff two sequences index by index."""
-    if len(a) != len(b):
+    if len(a) != len(b) and len(notes) < limit:
         notes.append(f"{trail}: {len(a)} items -> {len(b)} items")
     for i, (x, y) in enumerate(zip(a, b, strict=False)):
         deep_diff_notes(x, y, make_index_trail(trail, i), notes, limit)

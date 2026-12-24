@@ -2403,6 +2403,7 @@ PutV2ActivitiesActivityRecordsRecordIDCurrencyCode = Literal[
     "KRW",
     "MYR",
     "MXN",
+    "MAD",
     "NTD",
     "NZD",
     "NGN",

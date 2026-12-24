@@ -150,6 +150,7 @@ PostV2TargetIdentifierAttributesDefaultCurrencyCode = Literal[
     "KRW",
     "MYR",
     "MXN",
+    "MAD",
     "NTD",
     "NZD",
     "NGN",

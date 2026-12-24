@@ -37,6 +37,7 @@ value: PatchV2TargetIdentifierAttributesAttributeDefaultCurrencyCode = "ARS"
 - `"KRW"`
 - `"MYR"`
 - `"MXN"`
+- `"MAD"`
 - `"NTD"`
 - `"NZD"`
 - `"NGN"`

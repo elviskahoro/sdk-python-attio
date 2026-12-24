@@ -37,6 +37,7 @@ value: PostV2ObjectsObjectRecordsCurrencyCode = "ARS"
 - `"KRW"`
 - `"MYR"`
 - `"MXN"`
+- `"MAD"`
 - `"NTD"`
 - `"NZD"`
 - `"NGN"`

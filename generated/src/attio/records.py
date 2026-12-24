@@ -570,6 +570,9 @@ class Records(BaseSDK):
             models.PutV2ObjectsObjectRecordsDataRequest,
             models.PutV2ObjectsObjectRecordsDataRequestTypedDict,
         ],
+        multiselect_values: Optional[
+            models.PutV2ObjectsObjectRecordsMultiselectValues
+        ] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
         timeout_ms: Optional[int] = None,
@@ -579,8 +582,6 @@ class Records(BaseSDK):
 
         Use this endpoint to create or update people, companies and other records. A matching attribute is used to search for existing records. If a record is found with the same value for the matching attribute, that record will be updated. If no record with the same value for the matching attribute is found, a new record will be created instead. If you would like to avoid matching, please use the [Create record endpoint](/rest-api/endpoint-reference/records/create-a-record).
 
-        If the matching attribute is a multiselect attribute, new values will be added and existing values will not be deleted. For any other multiselect attribute, all values will be either created or deleted as necessary to match the list of supplied values.
-
         Required scopes: `record_permission:read-write`, `object_configuration:read`.
 
         Supported token levels: `workspace`, `user`.
@@ -588,6 +589,7 @@ class Records(BaseSDK):
         :param object:
         :param matching_attribute:
         :param data:
+        :param multiselect_values: How to write values to multiselect attributes when an existing resource is updated. `replace` (the default) creates or deletes values as necessary to match the list of supplied values. `add` creates the supplied values that do not already exist and keeps all existing values. With `add`, an empty list does not remove values. Both options give the same result when a new resource is created.
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
@@ -606,6 +608,7 @@ class Records(BaseSDK):
         request = models.PutV2ObjectsObjectRecordsRequest(
             object=object,
             matching_attribute=matching_attribute,
+            multiselect_values=multiselect_values,
             request_body=models.PutV2ObjectsObjectRecordsRequestBody(
                 data=utils.get_pydantic_model(
                     data, models.PutV2ObjectsObjectRecordsDataRequest
@@ -711,6 +714,9 @@ class Records(BaseSDK):
             models.PutV2ObjectsObjectRecordsDataRequest,
             models.PutV2ObjectsObjectRecordsDataRequestTypedDict,
         ],
+        multiselect_values: Optional[
+            models.PutV2ObjectsObjectRecordsMultiselectValues
+        ] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
         timeout_ms: Optional[int] = None,
@@ -720,8 +726,6 @@ class Records(BaseSDK):
 
         Use this endpoint to create or update people, companies and other records. A matching attribute is used to search for existing records. If a record is found with the same value for the matching attribute, that record will be updated. If no record with the same value for the matching attribute is found, a new record will be created instead. If you would like to avoid matching, please use the [Create record endpoint](/rest-api/endpoint-reference/records/create-a-record).
 
-        If the matching attribute is a multiselect attribute, new values will be added and existing values will not be deleted. For any other multiselect attribute, all values will be either created or deleted as necessary to match the list of supplied values.
-
         Required scopes: `record_permission:read-write`, `object_configuration:read`.
 
         Supported token levels: `workspace`, `user`.
@@ -729,6 +733,7 @@ class Records(BaseSDK):
         :param object:
         :param matching_attribute:
         :param data:
+        :param multiselect_values: How to write values to multiselect attributes when an existing resource is updated. `replace` (the default) creates or deletes values as necessary to match the list of supplied values. `add` creates the supplied values that do not already exist and keeps all existing values. With `add`, an empty list does not remove values. Both options give the same result when a new resource is created.
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
@@ -747,6 +752,7 @@ class Records(BaseSDK):
         request = models.PutV2ObjectsObjectRecordsRequest(
             object=object,
             matching_attribute=matching_attribute,
+            multiselect_values=multiselect_values,
             request_body=models.PutV2ObjectsObjectRecordsRequestBody(
                 data=utils.get_pydantic_model(
                     data, models.PutV2ObjectsObjectRecordsDataRequest
@@ -2116,7 +2122,7 @@ class Records(BaseSDK):
         record_id: str,
         attribute: str,
         show_historic: Optional[bool] = False,
-        limit: Optional[int] = None,
+        limit: Optional[int] = 200,
         offset: Optional[int] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
@@ -2241,7 +2247,7 @@ class Records(BaseSDK):
         record_id: str,
         attribute: str,
         show_historic: Optional[bool] = False,
-        limit: Optional[int] = None,
+        limit: Optional[int] = 200,
         offset: Optional[int] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
@@ -2660,7 +2666,7 @@ class Records(BaseSDK):
         *,
         object: str,
         record_id: str,
-        limit: Optional[int] = None,
+        limit: Optional[int] = 100,
         offset: Optional[int] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
@@ -2759,7 +2765,7 @@ class Records(BaseSDK):
         *,
         object: str,
         record_id: str,
-        limit: Optional[int] = None,
+        limit: Optional[int] = 100,
         offset: Optional[int] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,

@@ -20,6 +20,7 @@ from .query import (
     NoteAddPayload,
     NoteListPayload,
     NoteUpdatePayload,
+    PersonAddPhoneQuery,
     PersonUpsertQuery,
     RecordUpsertPayload,
 )
@@ -27,6 +28,7 @@ from .workflows import (
     add_company,
     add_note,
     add_person,
+    add_person_phone,
     list_notes,
     search_companies,
     search_people,
@@ -154,6 +156,36 @@ def _parser() -> argparse.ArgumentParser:
             metavar="PAYLOAD",
             help="Validated JSON input object; when provided it overrides all flags",
         )
+
+    add_phone = people_commands.add_parser(
+        "add-phone",
+        help="Append a phone number to the one person matching email and/or --name",
+        description=(
+            "Append a phone number to exactly one matching person, keeping "
+            "existing numbers. Adding a number already stored is a no-op. "
+            "Writes are applied immediately."
+        ),
+    )
+    add_phone.add_argument(
+        "email",
+        nargs="?",
+        help="Exact email address of the person (unless --json supplies one)",
+    )
+    add_phone.add_argument(
+        "--name",
+        help="Case-insensitive substring match on full name; must match exactly one person",
+    )
+    add_phone.add_argument("--phone", help="Phone number to append")
+    add_phone.add_argument(
+        "--phone-country-code",
+        help="ISO-3166-1 alpha-2 code for a local phone number",
+    )
+    add_phone.add_argument(
+        "--json",
+        dest="json_payload",
+        metavar="PAYLOAD",
+        help="Validated JSON input object; when provided it overrides all flags",
+    )
 
     companies = groups.add_parser("companies", help="Manage company records")
     company_commands = companies.add_subparsers(dest="operation", required=True)
@@ -333,6 +365,7 @@ def _dispatch_command(
     handlers: dict[tuple[str, str], Callable[[Any, SDK], dict[str, Any]]] = {
         ("people", "add"): add_person,
         ("people", "update"): update_person,
+        ("people", "add-phone"): add_person_phone,
         ("companies", "search"): search_companies,
         ("companies", "add"): add_company,
         ("companies", "update"): update_company,
@@ -345,7 +378,20 @@ def _dispatch_command(
     return handler(payload, client) if handler else None
 
 
-def _input_from_args(args: argparse.Namespace) -> PersonUpsertQuery:
+def _input_from_args(
+    args: argparse.Namespace,
+) -> PersonUpsertQuery | PersonAddPhoneQuery:
+    if args.operation == "add-phone":
+        if args.json_payload is not None:
+            return PersonAddPhoneQuery.model_validate_json(args.json_payload)
+        return PersonAddPhoneQuery.model_validate(
+            {
+                "email": args.email,
+                "name": args.name,
+                "phone": args.phone,
+                "phone_country_code": args.phone_country_code,
+            },
+        )
     if args.json_payload is not None:
         return PersonUpsertQuery.model_validate_json(args.json_payload)
     if not args.email:
@@ -392,6 +438,10 @@ def _parse_payload(
                     "people search needs an email, --name, --email-domain or --company",
                 )
             return _SearchPayload()
+        if args.operation == "add-phone":
+            if args.json_payload is None and not args.phone:
+                parser.error("people add-phone needs --phone")
+            return _input_from_args(args)
         if args.json_payload is None and not args.email:
             parser.error("email is required unless --json supplies an email field")
         return _input_from_args(args)

@@ -22,7 +22,7 @@ class GetV2MeetingsMeetingIDCallRecordingsRequest(BaseModel):
     limit: Annotated[
         Optional[int],
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
-    ] = None
+    ] = 50
 
     cursor: Annotated[
         Optional[str],

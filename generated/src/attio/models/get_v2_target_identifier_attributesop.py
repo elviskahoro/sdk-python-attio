@@ -40,7 +40,7 @@ class GetV2TargetIdentifierAttributesRequest(BaseModel):
     limit: Annotated[
         Optional[int],
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
-    ] = None
+    ] = 200
 
     offset: Annotated[
         Optional[int],

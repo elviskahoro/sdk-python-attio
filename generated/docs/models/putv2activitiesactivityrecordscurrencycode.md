@@ -37,6 +37,7 @@ value: PutV2ActivitiesActivityRecordsCurrencyCode = "ARS"
 - `"KRW"`
 - `"MYR"`
 - `"MXN"`
+- `"MAD"`
 - `"NTD"`
 - `"NZD"`
 - `"NGN"`

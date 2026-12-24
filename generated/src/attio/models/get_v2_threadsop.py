@@ -44,7 +44,7 @@ class GetV2ThreadsRequest(BaseModel):
     limit: Annotated[
         Optional[int],
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
-    ] = None
+    ] = 10
 
     offset: Annotated[
         Optional[int],

@@ -33,7 +33,7 @@ class GetV2TasksRequest(BaseModel):
     limit: Annotated[
         Optional[int],
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
-    ] = None
+    ] = 500
 
     offset: Annotated[
         Optional[int],

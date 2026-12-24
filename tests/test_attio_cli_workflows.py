@@ -12,6 +12,7 @@ from attio_cli.query import (
     NoteAddPayload,
     NoteListPayload,
     NoteUpdatePayload,
+    PersonAddPhoneQuery,
     PersonUpsertQuery,
     RecordUpsertPayload,
 )
@@ -19,6 +20,7 @@ from attio_cli.workflows import (
     add_company,
     add_note,
     add_person,
+    add_person_phone,
     list_notes,
     search_companies,
     search_people,
@@ -143,6 +145,76 @@ def test_people_update_rejects_missing_and_ambiguous_matches():
             _Client(records=records),
         )
     assert [method for method, _ in records.calls] == ["query"]
+
+
+def _record_with_phones(record_id, phones):
+    person = _record(record_id, name="Adam Yang", email="adam@example.com")
+    person.values["phone_numbers"] = [
+        NS(original_phone_number=number, country_code="US")
+        for number in phones
+    ]
+    return person
+
+
+def test_add_phone_by_name_appends_and_keeps_existing_numbers():
+    existing = _record_with_phones("person-1", ["+14155550100"])
+    records = _Records(matches=[existing], existing=existing)
+    result = add_person_phone(
+        PersonAddPhoneQuery(name="Adam Yang", phone="714-606-5011", phone_country_code="US"),
+        _Client(records=records),
+    )
+
+    put = next(kwargs for method, kwargs in records.calls if method == "put")
+    query = next(kwargs for method, kwargs in records.calls if method == "query")
+    assert query["filter_"] == {"name": {"full_name": {"$contains": "Adam Yang"}}}
+    assert put["record_id"] == "person-1"
+    assert put["data"]["values"]["phone_numbers"] == [
+        {"original_phone_number": "+14155550100"},
+        {"original_phone_number": "714-606-5011", "country_code": "US"},
+    ]
+    assert result["meta"]["phone_numbers"] == ["+14155550100", "714-606-5011"]
+    assert result["meta"]["already_present"] is False
+
+
+def test_add_phone_already_stored_is_a_noop():
+    existing = _record_with_phones("person-1", ["+17146065011"])
+    records = _Records(matches=[existing], existing=existing)
+    result = add_person_phone(
+        PersonAddPhoneQuery(email="adam@example.com", phone="714-606-5011", phone_country_code="US"),
+        _Client(records=records),
+    )
+
+    assert result["meta"]["already_present"] is True
+    assert result["meta"]["phone_numbers"] == ["+17146065011"]
+    assert [method for method, _ in records.calls] == ["query", "get"]
+
+
+def test_add_phone_rejects_missing_and_ambiguous_matches_without_writing():
+    with pytest.raises(CLIError, match="phone number was not added"):
+        add_person_phone(
+            PersonAddPhoneQuery(name="Nobody", phone="+17146065011"),
+            _Client(),
+        )
+
+    records = _Records(
+        matches=[
+            _record("a", email="a@example.com"),
+            _record("b", email="b@example.com"),
+        ],
+    )
+    with pytest.raises(CLIError, match="phone number was not added"):
+        add_person_phone(
+            PersonAddPhoneQuery(name="Adam Yang", phone="+17146065011"),
+            _Client(records=records),
+        )
+    assert [method for method, _ in records.calls] == ["query"]
+
+
+def test_add_phone_query_requires_an_identity_and_a_country_for_local_numbers():
+    with pytest.raises(Exception, match="needs an email or --name"):
+        PersonAddPhoneQuery(phone="+17146065011")
+    with pytest.raises(Exception, match="phone-country-code"):
+        PersonAddPhoneQuery(name="Adam Yang", phone="714-606-5011")
 
 
 def test_company_commands_use_normalized_domain_and_reject_duplicates():

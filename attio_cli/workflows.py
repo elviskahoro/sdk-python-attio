@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, cast
 
 from .people import (
     RECORD_QUERY_LIMIT,
     CLIError,
+    RecordLike,
     RecordResponseLike,
     _build_core_values,
     _build_optional_values,
     _emails_from_record,
     _format_domain,
     _format_name,
+    _format_phone,
     _is_uniqueness_conflict,
     _record_id,
     _record_name_parts,
@@ -35,6 +38,7 @@ if TYPE_CHECKING:
         NoteAddPayload,
         NoteListPayload,
         NoteUpdatePayload,
+        PersonAddPhoneQuery,
         PersonUpsertQuery,
         RecordUpsertPayload,
     )
@@ -387,6 +391,104 @@ def update_person(query: PersonUpsertQuery, client: SDK) -> dict[str, Any]:
         record=response.data,
         warnings=[*warnings, *write_warnings],
         skipped=[*skipped, *write_skipped],
+    )
+
+
+_US_INTERNATIONAL_DIGITS = 11
+
+
+def _phone_key(value: str) -> str:
+    """Digits-only phone identity; a leading US ``1`` is not distinguishing."""
+    digits = re.sub(r"\D", "", value)
+    if len(digits) == _US_INTERNATIONAL_DIGITS and digits.startswith("1"):
+        return digits[1:]
+    return digits
+
+
+def _existing_phone_values(record: RecordLike) -> list[dict[str, str]]:
+    """Stored phone entries in the write shape people update accepts."""
+    values: list[dict[str, str]] = []
+    for entry in getattr(record, "values", {}).get("phone_numbers", []):
+        if isinstance(entry, Mapping):
+            original = entry.get("original_phone_number") or entry.get("phone_number")
+            country_code = entry.get("country_code")
+        else:
+            original = getattr(entry, "original_phone_number", None) or getattr(
+                entry,
+                "phone_number",
+                None,
+            )
+            country_code = getattr(entry, "country_code", None)
+        if not original:
+            continue
+        value = {"original_phone_number": str(original)}
+        if country_code and not str(original).startswith("+"):
+            value["country_code"] = str(country_code).upper()
+        values.append(value)
+    return values
+
+
+def add_person_phone(query: PersonAddPhoneQuery, client: SDK) -> dict[str, Any]:
+    """Append one phone number to the one person matching email and/or name.
+
+    Existing phone numbers are kept. Adding a number the person already has
+    is a no-op. Zero or multiple matches fail without writing, because a
+    name alone can match more than one person.
+    """
+    conditions: list[dict[str, Any]] = []
+    if query.email:
+        conditions.append({"email_addresses": _normalized_email(query.email)})
+    if query.name:
+        conditions.append({"name": {"full_name": {"$contains": query.name}}})
+    filter_ = conditions[0] if len(conditions) == 1 else {"$and": conditions}
+    matches = _query_records(client, "people", filter_)
+    identity = query.email or query.name
+    if not matches:
+        msg_0 = "record_not_found"
+        raise CLIError(
+            msg_0,
+            f"No person matches '{identity}'; phone number was not added.",
+            field="email" if query.email else "name",
+        )
+    if len(matches) != 1:
+        found = ", ".join(
+            f"{_record_id(match)} ({', '.join(_emails_from_record(match)) or 'no email'})"
+            for match in matches
+        )
+        msg_0 = "multiple_matches"
+        raise CLIError(
+            msg_0,
+            f"{len(matches)} people match '{identity}': {found}. "
+            "Refine with the other identity field; phone number was not added.",
+            field="name",
+        )
+    record_id = _record_id(matches[0])
+    existing = client.records.get_v2_objects_object_records_record_id_(
+        object="people",
+        record_id=record_id,
+    ).data
+    phones = _existing_phone_values(existing)
+    new_phone = _format_phone(query.phone, query.phone_country_code)
+    if new_phone is None:  # query validation already rejects this shape
+        msg_0 = "validation_error"
+        raise CLIError(msg_0, "Phone number could not be formatted.", field="phone")
+    already_present = any(
+        _phone_key(value["original_phone_number"])
+        == _phone_key(new_phone[0]["original_phone_number"])
+        for value in phones
+    )
+    if not already_present:
+        client.records.put_v2_objects_object_records_record_id_(
+            object="people",
+            record_id=record_id,
+            data={"values": {"phone_numbers": [*phones, *new_phone]}},
+        )
+        phones = [*phones, *new_phone]
+    return _success_envelope(
+        "updated",
+        record_id=record_id,
+        phone_numbers=[value["original_phone_number"] for value in phones],
+        already_present=already_present,
     )
 
 

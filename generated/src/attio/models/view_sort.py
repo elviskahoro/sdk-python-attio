@@ -34,7 +34,7 @@ class ViewSortTypedDict(TypedDict):
     | `currency` | `currency_value` (default) |
     | `select` | `option` (default) |
     | `status` | `status` (default), `active_from` |
-    | `personal-name` | `first_name`, `last_name`, `full_name` (default) |
+    | `personal-name` | `full_name` (default), `first_name`, `last_name` |
     | `location` | `locality`, `region`, `country_code` |
     | `domain` | `domain` (default) |
     | `email-address` | `email_address` (default) |
@@ -66,7 +66,7 @@ class ViewSort(BaseModel):
     | `currency` | `currency_value` (default) |
     | `select` | `option` (default) |
     | `status` | `status` (default), `active_from` |
-    | `personal-name` | `first_name`, `last_name`, `full_name` (default) |
+    | `personal-name` | `full_name` (default), `first_name`, `last_name` |
     | `location` | `locality`, `region`, `country_code` |
     | `domain` | `domain` (default) |
     | `email-address` | `email_address` (default) |
