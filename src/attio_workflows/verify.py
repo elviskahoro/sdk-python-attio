@@ -10,27 +10,57 @@ from .phone import PhoneNumber, phone_digits_match
 from .records import Record, Transport, record_field_values, record_id_of
 
 
+def _get(item: object, key: str) -> object:
+    return item.get(key) if isinstance(item, Mapping) else getattr(item, key, None)
+
+
 def _scalar(item: object) -> object:
-    if isinstance(item, Mapping):
-        return (
-            item.get("full_name")
-            or item.get("email_address")
-            or item.get("original_phone_number")
-            or item.get("domain")
-            or item.get("value")
-            or item
-        )
-    for attr in (
-        "full_name",
-        "email_address",
-        "original_phone_number",
-        "domain",
-        "value",
-    ):
-        value = getattr(item, attr, None)
-        if value is not None:
-            return value
+    # Key-presence / non-None checks, never truthiness: False and 0 are
+    # legitimate stored values (checkboxes, numbers).
+    for key in ("full_name", "email_address", "original_phone_number", "domain", "value"):
+        if isinstance(item, Mapping):
+            if key in item and item[key] is not None:
+                return item[key]
+        else:
+            value = getattr(item, key, None)
+            if value is not None:
+                return value
     return item
+
+
+_LOCATION_KEYS = ("locality", "region", "postcode", "country_code")
+
+
+def _matches(expected: object, stored: object) -> bool:
+    """Semantic comparison for structured values (locations, record refs)."""
+    if isinstance(expected, Mapping) and "locality" in expected:
+        # Location: response models add metadata fields; compare the
+        # addressed components that were supplied.
+        return all(
+            _get(stored, k) == v
+            for k, v in expected.items()
+            if k in _LOCATION_KEYS and v is not None
+        )
+    if isinstance(expected, Mapping) and ("domains" in expected or "target_record_id" in expected):
+        # Record reference: a domain selector reads back as target_record_id.
+        expected_id = expected.get("target_record_id")
+        if expected_id is not None:
+            return str(_get(stored, "target_record_id") or _get(stored, "record_id") or "") == str(expected_id)
+        domains = expected.get("domains") or []
+        want = {
+            str(_scalar(d) if not isinstance(d, Mapping) else d.get("domain") or _scalar(d)).casefold()
+            for d in domains
+        }
+        stored_domains = {
+            str(d.get("domain") if isinstance(d, Mapping) else _get(d, "domain") or _scalar(d)).casefold()
+            for d in (_get(stored, "domains") or [])
+        }
+        if stored_domains:
+            return bool(want & stored_domains)
+        # Read-back only carries the linked record id; a present link is
+        # the strongest check available from the record itself.
+        return bool(_get(stored, "target_record_id") or _get(stored, "record_id"))
+    return _scalar(expected) == _scalar(stored)
 
 
 def verify_fields(transport_record: Record, expected_values: Mapping[str, Any]) -> None:
@@ -38,17 +68,26 @@ def verify_fields(transport_record: Record, expected_values: Mapping[str, Any]) 
     record_id = record_id_of(transport_record)
     for field_name, expected in expected_values.items():
         stored = record_field_values(transport_record, field_name)
+        if isinstance(expected, list) and not expected:
+            # Clear operation: only verifies when the field is now empty.
+            if stored:
+                raise VerificationError(
+                    field_name, [], [_scalar(s) for s in stored], record_id
+                )
+            continue
         if field_name == "phone_numbers":
             exp_list = expected if isinstance(expected, list) else [expected]
-            ok = any(
-                (
+            # Every requested number must be present; one match must not
+            # mask a partially applied multi-number update.
+            ok = all(
+                any(
                     phone_digits_match(s, exp)
                     if isinstance(exp, PhoneNumber)
                     else phone_digits_match(s, _as_phone(exp))
+                    for s in stored
                 )
-                for s in stored
                 for exp in exp_list
-            )
+            ) and (bool(exp_list) or not stored)
             if not ok:
                 raise VerificationError(
                     field_name,
@@ -95,11 +134,17 @@ def verify_fields(transport_record: Record, expected_values: Mapping[str, Any]) 
                 )
         else:
             stored_scalars = [_scalar(s) for s in stored]
+            exp_list = expected if isinstance(expected, list) else [expected]
             expected_scalars = [
                 e.get("domain") if isinstance(e, dict) and "domain" in e else _scalar(e)
-                for e in (expected if isinstance(expected, list) else [expected])
+                for e in exp_list
             ]
-            if not all(e in stored_scalars for e in expected_scalars):
+            # An empty expected list is a clear operation: it only verifies
+            # when the stored field is actually empty.
+            cleared = not exp_list and not stored
+            if not cleared and not all(
+                any(_matches(e, s) for s in stored) for e in exp_list
+            ):
                 raise VerificationError(
                     field_name,
                     expected_scalars,

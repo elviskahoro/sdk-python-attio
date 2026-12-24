@@ -8,7 +8,15 @@ from typing import TYPE_CHECKING, Any
 from .errors import AmbiguousError, WorkflowError
 from .fields import build_company_values, build_person_values
 from .phone import PhoneNumber, normalize_phone
-from .records import Record, Transport, has_field, record_id_of, record_url_of
+from .records import (
+    Record,
+    Transport,
+    has_field,
+    record_emails,
+    record_id_of,
+    record_name,
+    record_url_of,
+)
 from .resolve import (
     find_company_by_domain,
     find_person_by_email,
@@ -151,6 +159,8 @@ def set_person_fields(
     values, _phone = build_person_values(
         fields,
         preserve_phone_original=preserve_phone_original,
+        existing_name=record_name(resolved.record),
+        existing_emails=record_emails(resolved.record),
     )
     if not values:
         msg = "no valid fields supplied"
@@ -221,7 +231,14 @@ def ensure_person(
     normalized = normalize_email(email)
     matches = find_person_by_email(transport, email)
     fields = dict(fields or {})
-    values, _ = build_person_values(fields, email=normalized)
+    explicit_emails = "email_addresses" in fields or "additional_emails" in fields
+    existing = matches[0] if len(matches) == 1 else None
+    values, _ = build_person_values(
+        fields,
+        email=normalized,
+        existing_name=record_name(existing) if existing else None,
+        existing_emails=record_emails(existing) if existing else None,
+    )
     if len(matches) > 1:
         from .resolve import _candidate
 
@@ -252,7 +269,13 @@ def ensure_person(
             record_url=record_url_of(record),
         )
     existing = matches[0]
-    update_values = {k: v for k, v in values.items() if k != "email_addresses"}
+    # Drop only the auto-inserted lookup email; explicitly supplied email
+    # changes (already merged with existing aliases) must be applied.
+    update_values = (
+        values
+        if explicit_emails
+        else {k: v for k, v in values.items() if k != "email_addresses"}
+    )
     if not update_values:
         return EnsureResult(
             existing,
@@ -527,7 +550,6 @@ def apply_updates(
     out: list[Any] = []
     for item in updates:
         update = item if isinstance(item, PersonUpdate) else _coerce_update(item)
-        values, _ = build_person_values(update.fields)
         if update.record_id:
             record: Any = transport.get("people", update.record_id)
         elif update.name_or_email:
@@ -542,6 +564,11 @@ def apply_updates(
                 msg,
                 code="validation_error",
             )
+        values, _ = build_person_values(
+            update.fields,
+            existing_name=record_name(record),
+            existing_emails=record_emails(record),
+        )
         record_out, _preview = _update_record(
             transport,
             "people",

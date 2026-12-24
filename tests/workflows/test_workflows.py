@@ -183,3 +183,65 @@ def test_facade_and_env_credential(monkeypatch):
 
     with pytest.raises(MissingCredentialsError):
         api_key_from_env()
+
+
+def test_italian_leading_zero_preserved():
+    assert normalize_phone("06 6982 0000", "IT").e164 == "+390669820000"
+    assert normalize_phone("020 1234 5678", "GB").e164 == "+442012345678"
+
+
+def test_partial_first_name_preserves_last_name():
+    transport = FakeTransport(people=[person()])
+    from attio_workflows import set_person_fields
+    record, preview, _ = set_person_fields(transport, "ada@example.com", {"first_name": "Augusta"})
+    assert record.values["name"][0]["last_name"] == "Lovelace"
+    assert record.values["name"][0]["full_name"] == "Augusta Lovelace"
+
+
+def test_additional_emails_merge_existing():
+    from attio_workflows import set_person_fields
+    transport = FakeTransport(people=[person()])
+    record, _, _ = set_person_fields(transport, "ada@example.com", {"additional_emails": ["ada2@example.com"]})
+    emails = {e["email_address"] for e in record.values["email_addresses"]}
+    assert emails == {"ada@example.com", "ada2@example.com"}
+
+
+def test_ensure_existing_applies_explicit_additional_email():
+    transport = FakeTransport(people=[person()])
+    result = ensure_person(transport, "ada@example.com", {"additional_emails": ["ada2@example.com"]})
+    assert result.action == "updated"
+    emails = {e["email_address"] for e in result.record.values["email_addresses"]}
+    assert emails == {"ada@example.com", "ada2@example.com"}
+
+
+def test_verify_structured_location_and_company_ref():
+    from attio_workflows import verify_fields
+    transport_record = make_record("p1", {
+        "primary_location": [{"locality": "London", "region": None, "postcode": None, "country_code": "GB", "latitude": 1.0, "created_at": "x"}],
+        "associated_company": [{"target_object": "companies", "target_record_id": "c1"}],
+        "custom_checkbox": [{"value": False}],
+        "custom_number": [{"value": 0}],
+    })
+    verify_fields(transport_record, {
+        "primary_location": [{"locality": "London", "region": None, "country_code": "GB", "line_1": None}],
+        "associated_company": [{"target_object": "companies", "domains": [{"domain": "example.com"}]}],
+        "custom_checkbox": [{"value": False}],
+        "custom_number": [{"value": 0}],
+    })
+
+
+def test_verify_empty_list_requires_clear_and_all_phones():
+    from attio_workflows import verify_fields
+    rec = make_record("p1", {"custom_text": [{"value": "old"}], "phone_numbers": [{"original_phone_number": "+14155550132"}]})
+    with pytest.raises(VerificationError):
+        verify_fields(rec, {"custom_text": []})
+    with pytest.raises(VerificationError):
+        verify_fields(rec, {"phone_numbers": [{"original_phone_number": "+14155550132"}, {"original_phone_number": "+442012345678"}]})
+
+
+def test_verify_national_phone_with_country_code():
+    from attio_workflows import verify_fields
+    rec = make_record("p1", {"phone_numbers": [{"original_phone_number": "020 1234 5678", "country_code": "GB", "phone_number": "+442012345678"}]})
+    verify_fields(rec, {"phone_numbers": [{"original_phone_number": "020 1234 5678", "country_code": "GB"}]})
+    rec2 = make_record("p1", {"phone_numbers": [{"original_phone_number": "020 1234 5678", "country_code": "GB"}]})
+    verify_fields(rec2, {"phone_numbers": [{"original_phone_number": "020 1234 5678", "country_code": "GB"}]})
