@@ -92,7 +92,10 @@ def verify_fields(transport_record: Record, expected_values: Mapping[str, Any]) 
             # Clear operation: only verifies when the field is now empty.
             if stored:
                 raise VerificationError(
-                    field_name, [], [_scalar(s) for s in stored], record_id,
+                    field_name,
+                    [],
+                    [_scalar(s) for s in stored],
+                    record_id,
                 )
             continue
         if field_name == "phone_numbers":
