@@ -17,7 +17,13 @@ def _get(item: object, key: str) -> object:
 def _scalar(item: object) -> object:
     # Key-presence / non-None checks, never truthiness: False and 0 are
     # legitimate stored values (checkboxes, numbers).
-    for key in ("full_name", "email_address", "original_phone_number", "domain", "value"):
+    for key in (
+        "full_name",
+        "email_address",
+        "original_phone_number",
+        "domain",
+        "value",
+    ):
         if isinstance(item, Mapping):
             if key in item and item[key] is not None:
                 return item[key]
@@ -41,19 +47,33 @@ def _matches(expected: object, stored: object) -> bool:
             for k, v in expected.items()
             if k in _LOCATION_KEYS and v is not None
         )
-    if isinstance(expected, Mapping) and ("domains" in expected or "target_record_id" in expected):
+    if isinstance(expected, Mapping) and (
+        "domains" in expected or "target_record_id" in expected
+    ):
         # Record reference: a domain selector reads back as target_record_id.
         expected_id = expected.get("target_record_id")
         if expected_id is not None:
-            return str(_get(stored, "target_record_id") or _get(stored, "record_id") or "") == str(expected_id)
+            return str(
+                _get(stored, "target_record_id") or _get(stored, "record_id") or ""
+            ) == str(expected_id)
         domains = expected.get("domains") or []
         want = {
-            str(_scalar(d) if not isinstance(d, Mapping) else d.get("domain") or _scalar(d)).casefold()
+            str(
+                _scalar(d)
+                if not isinstance(d, Mapping)
+                else d.get("domain") or _scalar(d)
+            ).casefold()
             for d in domains
         }
+        raw_domains = _get(stored, "domains")
+        stored_list = raw_domains if isinstance(raw_domains, list) else []
         stored_domains = {
-            str(d.get("domain") if isinstance(d, Mapping) else _get(d, "domain") or _scalar(d)).casefold()
-            for d in (_get(stored, "domains") or [])
+            str(
+                d.get("domain")
+                if isinstance(d, Mapping)
+                else _get(d, "domain") or _scalar(d)
+            ).casefold()
+            for d in stored_list
         }
         if stored_domains:
             return bool(want & stored_domains)

@@ -29,7 +29,7 @@ def _name_value(full_name: str) -> list[dict[str, str]]:
     ]
 
 
-def build_person_values(  # noqa: PLR0912 - one branch per friendly field
+def build_person_values(  # noqa: PLR0912, PLR0915 - one branch per friendly field
     fields: Mapping[str, Any],
     *,
     email: str | None = None,
@@ -50,10 +50,12 @@ def build_person_values(  # noqa: PLR0912 - one branch per friendly field
         # overwrites the whole name attribute, so an empty component here
         # would silently delete it.
         existing_parts = (existing_name or "").strip().split(maxsplit=1)
-        first = str(fields.get("first_name") or (existing_parts[0] if existing_parts else ""))
+        first = str(
+            fields.get("first_name") or (existing_parts[0] if existing_parts else ""),
+        )
         last = str(
             fields.get("last_name")
-            or (existing_parts[1] if len(existing_parts) > 1 else "")
+            or (existing_parts[1] if len(existing_parts) > 1 else ""),
         )
         values["name"] = [
             {
