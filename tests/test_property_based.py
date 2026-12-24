@@ -106,7 +106,9 @@ def test_resolve_single_key_roundtrip(key, value, extra) -> None:
 )
 @OPTS
 def test_resolve_nested_keys_roundtrip(outer, inner, value) -> None:
-    assume(outer != inner)
+    # Generated keys must not collide with the literal siblings below,
+    # or the fixture would overwrite the value under test.
+    assume(outer != inner and outer != "other" and inner != "sibling")
     doc = {outer: {inner: value, "sibling": 1}, "other": []}
     target = f"${SD.trail_key(outer)}{SD.trail_key(inner)}"
     assert SD.resolve_jsonpath(doc, target) == [value]
