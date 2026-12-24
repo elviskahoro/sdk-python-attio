@@ -103,7 +103,10 @@ def _format_linkedin(value: str | None) -> list[str] | None:
     candidate = value.strip()
     match = _LINKEDIN_PROFILE_RE.match(candidate)
     if match:
-        return [f"https://www.linkedin.com/in/{match.group(1).rstrip('/')}"]
+        handle = match.group(1).rstrip("/")
+        if not handle:
+            return None
+        return [f"https://www.linkedin.com/in/{handle}"]
     if (
         "://" in candidate
         or "/" in candidate
