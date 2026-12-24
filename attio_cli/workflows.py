@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 import re
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, cast
 
 from .people import (
     RECORD_QUERY_LIMIT,
     CLIError,
+    RecordLike,
     RecordResponseLike,
     _build_core_values,
     _build_optional_values,
@@ -320,13 +321,18 @@ def update_person(query: PersonUpsertQuery, client: SDK) -> dict[str, Any]:
     )
 
 
+_US_INTERNATIONAL_DIGITS = 11
+
+
 def _phone_key(value: str) -> str:
     """Digits-only phone identity; a leading US ``1`` is not distinguishing."""
     digits = re.sub(r"\D", "", value)
-    return digits[1:] if len(digits) == 11 and digits.startswith("1") else digits
+    if len(digits) == _US_INTERNATIONAL_DIGITS and digits.startswith("1"):
+        return digits[1:]
+    return digits
 
 
-def _existing_phone_values(record: Any) -> list[dict[str, str]]:
+def _existing_phone_values(record: RecordLike) -> list[dict[str, str]]:
     """Stored phone entries in the write shape people update accepts."""
     values: list[dict[str, str]] = []
     for entry in getattr(record, "values", {}).get("phone_numbers", []):
