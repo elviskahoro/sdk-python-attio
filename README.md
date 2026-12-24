@@ -121,6 +121,7 @@ The CLI reads only `ATTIO_API_KEY`. It looks in the process environment first, t
 | `people add EMAIL [flags]` | Creates a person; `duplicate_identity` if the email already exists | Email |
 | `people update EMAIL [flags]` | Updates exactly one match; `record_not_found` or `multiple_matches` otherwise | Email |
 | `people upsert EMAIL [flags]` | Creates a person, or updates the match | Email |
+| `people add-phone [EMAIL] --name NAME --phone PHONE` | Appends a phone number, keeping existing ones; no-op if already stored | Email and/or name; exactly one match |
 | `companies search --json PAYLOAD` | Read-only | Exact domain |
 | `companies add --json PAYLOAD` | Creates a company; `duplicate_identity` if the domain already exists | Domain |
 | `companies update --json PAYLOAD` | Updates exactly one match; `record_not_found` or `multiple_matches` otherwise | Domain |
@@ -175,6 +176,7 @@ uvx attio people search person@example.com
 uvx attio people search --name "Ada Lovelace" --email-domain example.com
 uvx attio people add person@example.com --first-name Ada --last-name Lovelace
 uvx attio people update person@example.com --job-title Mathematician
+uvx attio people add-phone --name "Ada Lovelace" --phone 415-555-0100 --phone-country-code US
 uvx attio people upsert person@example.com --company example.com --strict
 uvx attio people upsert --json '{"email":"person@example.com","first_name":"Ada","job_title":"Mathematician"}'
 ```

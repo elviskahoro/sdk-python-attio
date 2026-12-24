@@ -61,6 +61,44 @@ class PersonUpsertQuery(BaseModel):
         return self
 
 
+class PersonAddPhoneQuery(BaseModel):
+    """Input for ``people add-phone``: one person, one phone number to append."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: str | None = None
+    name: str | None = None
+    phone: str = Field(min_length=1)
+    phone_country_code: str | None = None
+
+    @field_validator("email", "name", "phone", mode="before")
+    @classmethod
+    def strip_identity(cls, value: str | None) -> str | None:
+        return value.strip() if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def validate_add_phone(self) -> PersonAddPhoneQuery:
+        if not self.email and not self.name:
+            msg = "add-phone needs an email or --name to identify the person"
+            raise ValueError(msg)
+        if self.phone_country_code is not None and not re.fullmatch(
+            r"[A-Za-z]{2}",
+            self.phone_country_code,
+        ):
+            msg = "phone_country_code must be a two-letter ISO-3166-1 alpha-2 code"
+            raise ValueError(msg)
+        if not self.phone.startswith("+") and not self.phone_country_code:
+            msg = (
+                "A local phone number requires --phone-country-code; "
+                "use +country format otherwise."
+            )
+            raise ValueError(msg)
+        if self.phone.startswith("+") and self.phone_country_code:
+            msg = "phone_country_code is only used with local phone numbers."
+            raise ValueError(msg)
+        return self
+
+
 class CompanyPayload(BaseModel):
     """Validated input for exact-domain company commands."""
 
