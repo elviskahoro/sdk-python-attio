@@ -125,7 +125,9 @@ def normalize_phone(
         if len(national) != NANP_NATIONAL_DIGITS:
             msg = f"{cc} phone numbers need 10 national digits: {phone!r}"
             raise InvalidPhoneError(msg)
-    elif national.startswith("0"):
+    elif cc != "IT" and national.startswith("0"):
+        # Italy keeps the leading zero (it is part of the subscriber number);
+        # most other countries use it only as a trunk prefix.
         national = national[1:]
     e164_digits = f"{calling}{national}"
     if not MIN_DIGITS <= len(e164_digits) <= MAX_DIGITS or not national:
@@ -142,21 +144,34 @@ def normalize_phone(
 def phone_digits_match(stored: object, expected: PhoneNumber) -> bool:
     """Compare a stored original/country_code pair against the expected number."""
     if isinstance(stored, dict):
+        canonical = stored.get("phone_number")
         original = str(
-            stored.get("original_phone_number") or stored.get("phone_number") or "",
+            stored.get("original_phone_number") or canonical or "",
         )
+        stored_cc = stored.get("country_code") or expected.country_code
     else:
+        canonical = getattr(stored, "phone_number", None)
         original = str(
-            getattr(stored, "original_phone_number", None)
-            or getattr(stored, "phone_number", None)
-            or "",
+            getattr(stored, "original_phone_number", None) or canonical or "",
         )
+        stored_cc = getattr(stored, "country_code", None) or expected.country_code
+    # Prefer the canonical E.164 number Attio returns alongside the raw input.
+    for candidate in (canonical, original):
+        if candidate and _digits(str(candidate)) == _digits(expected.e164):
+            return True
     stored_digits = _digits(original)
     if not stored_digits:
         return False
     if stored_digits == _digits(expected.e164):
         return True
-    # National form stored with country_code, or E.164 stored vs national expected.
+    # National form (e.g. "020 ...") stored with a country_code: normalize it
+    # rather than comparing raw digits, which still carry the trunk zero.
+    if stored_cc:
+        try:
+            if normalize_phone(original, str(stored_cc)).e164 == expected.e164:
+                return True
+        except InvalidPhoneError:
+            pass
     if stored_digits == expected.national_digits:
         return True
     return stored_digits == _digits(expected.e164).removeprefix(

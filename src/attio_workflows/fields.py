@@ -29,12 +29,14 @@ def _name_value(full_name: str) -> list[dict[str, str]]:
     ]
 
 
-def build_person_values(  # noqa: PLR0912 - one branch per friendly field
+def build_person_values(  # noqa: PLR0912, PLR0915 - one branch per friendly field
     fields: Mapping[str, Any],
     *,
     email: str | None = None,
     phone_country_code: str | None = None,
     preserve_phone_original: bool = False,
+    existing_name: str | None = None,
+    existing_emails: list[str] | None = None,
 ) -> tuple[dict[str, Any], PhoneNumber | None]:
     """Friendly keys: name, first_name, last_name, job_title, phone, linkedin,
     email_addresses/additional_emails, location+country_code, company_domain, notes.
@@ -44,8 +46,17 @@ def build_person_values(  # noqa: PLR0912 - one branch per friendly field
     phone_number: PhoneNumber | None = None
     # Names
     if fields.get("first_name") or fields.get("last_name"):
-        first = str(fields.get("first_name") or "")
-        last = str(fields.get("last_name") or "")
+        # Preserve the omitted component of an existing name: the PUT
+        # overwrites the whole name attribute, so an empty component here
+        # would silently delete it.
+        existing_parts = (existing_name or "").strip().split(maxsplit=1)
+        first = str(
+            fields.get("first_name") or (existing_parts[0] if existing_parts else ""),
+        )
+        last = str(
+            fields.get("last_name")
+            or (existing_parts[1] if len(existing_parts) > 1 else ""),
+        )
         values["name"] = [
             {
                 "first_name": first,
@@ -60,12 +71,17 @@ def build_person_values(  # noqa: PLR0912 - one branch per friendly field
     if email:
         emails.append(email)
     raw_emails = fields.get("email_addresses") or fields.get("additional_emails") or []
+    is_additional = "additional_emails" in fields and not fields.get("email_addresses")
     if isinstance(raw_emails, str):
         raw_emails = [raw_emails]
     for item in raw_emails:
         emails.append(
             str(item.get("email_address") if isinstance(item, Mapping) else item),
         )
+    if is_additional and existing_emails:
+        # additional_emails adds to (never replaces) existing addresses; the
+        # PUT overwrites the whole multiselect, so merge before writing.
+        emails = [*existing_emails, *emails]
     if emails:
         seen: set[str] = set()
         deduped = [
