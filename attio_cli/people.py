@@ -44,10 +44,18 @@ _LINKEDIN_HANDLE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 class CLIError(Exception):
     """A safe, user-facing CLI error with a stable envelope code."""
 
-    def __init__(self, code: str, message: str, *, field: str | None = None) -> None:
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        *,
+        field: str | None = None,
+        auth_meta: dict[str, Any] | None = None,
+    ) -> None:
         """Store the envelope code and optional offending field."""
         super().__init__(message)
         self.code = code
+        self.auth_meta = auth_meta
         self.field = field
 
 
@@ -729,6 +737,10 @@ def error_envelope(exc: BaseException) -> dict[str, Any]:
         "type": attio_type,
         "details": details,
     }
+    meta: dict[str, Any] = {"output_schema_version": "v1"}
+    auth_meta = getattr(exc, "auth_meta", None)
+    if isinstance(auth_meta, dict):
+        meta["auth"] = auth_meta
     return {
         "success": False,
         "partial_success": False,
@@ -737,7 +749,7 @@ def error_envelope(exc: BaseException) -> dict[str, Any]:
         "warnings": [],
         "skipped_fields": [],
         "errors": [error],
-        "meta": {"output_schema_version": "v1"},
+        "meta": meta,
     }
 
 
