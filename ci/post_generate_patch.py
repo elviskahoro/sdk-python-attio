@@ -193,12 +193,16 @@ Run `uvx attio <resource> <command> --help` for the full flag list of any comman
 
 ### Credentials
 
-The CLI reads only `ATTIO_API_KEY`. It looks in the process environment first, then in `.env.local`, then in `.env` in the current directory. Without a key, the CLI returns the `missing_api_key` envelope. If Attio rejects the key (HTTP 401/403), the CLI returns `invalid_api_key`. The key needs record read/write scopes for `people`, `companies` and `records` commands, and note scopes for `notes`.
+The CLI reads `ATTIO_API_KEY` from the process environment first, then `.env.local`, then `.env` in the current directory. Prefer loading the key via Infisical (or any secret store) into the environment instead of OAuth when possible.
+
+When no key is set, `attio auth status` reports `authorized`, `pending`, `expired`, or `unauthorized`, with `expires_at` and `ttl_seconds` for OAuth links. Run `attio auth link` to show or regenerate a non-expired authorization URL in one step (`ATTIO_CLIENT_ID` and `ATTIO_OAUTH_REDIRECT_URI` required). API commands preflight auth first; people search failures name whether you need a key or a fresh link. If Attio rejects the key (HTTP 401/403), the CLI returns `invalid_api_key`. The key needs record read/write scopes for `people`, `companies` and `records` commands, and note scopes for `notes`.
 
 ### Commands
 
 | Command | Effect | Identity |
 | --- | --- | --- |
+| `auth status` | Reports credential / OAuth link state and TTL | N/A |
+| `auth link [--regenerate]` | Shows or refreshes the OAuth authorization URL | N/A |
 | `people search [EMAIL] [search flags]` | Read-only | Email, name, email domain or company |
 | `people add EMAIL [flags]` | Creates a person; `duplicate_identity` if the email already exists | Email |
 | `people update EMAIL [flags]` | Updates exactly one match; `record_not_found` or `multiple_matches` otherwise | Email |
@@ -368,7 +372,10 @@ A failure has the same shape, with `success: false` and the details in `errors`:
 
 | `errors[].code` | Meaning |
 | --- | --- |
-| `missing_api_key` | No `ATTIO_API_KEY` in the environment, `.env.local` or `.env` |
+| `missing_api_key` | No `ATTIO_API_KEY` and no usable OAuth link configured |
+| `auth_pending` | Authorization link is active but `ATTIO_API_KEY` is not set yet; see `meta.auth` |
+| `auth_expired` | The last authorization link expired; run `attio auth link` |
+| `oauth_not_configured` | `attio auth link` needs `ATTIO_CLIENT_ID` and `ATTIO_OAUTH_REDIRECT_URI` |
 | `invalid_api_key` | Attio returned 401/403: a wrong key, or a missing scope |
 | `invalid_json`, `validation_error` | `--json` isn't valid JSON, or a value failed validation; `message` names the field |
 | `duplicate_identity` | `add` found an existing person or company with that email or domain |

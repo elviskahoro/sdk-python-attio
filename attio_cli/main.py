@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-import re
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
@@ -14,6 +12,14 @@ from attio import SDK
 from attio._version import __version__
 from pydantic import BaseModel, ValidationError
 
+from .auth import (
+    _dotenv_api_key,
+    auth_link_envelope,
+    auth_snapshot,
+    auth_status_envelope,
+    load_api_key,
+    preflight_api_key,
+)
 from .people import RECORD_QUERY_LIMIT, CLIError, error_envelope, execute_upsert
 from .query import (
     CompanyPayload,
@@ -41,7 +47,6 @@ from .workflows import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-EXPORT_KEYWORD_LENGTH = 6
 # Both console scripts run this module; usage and --version echo the one invoked.
 PROG_NAMES = ("attio", "gtm-attio")
 DEFAULT_PROG = "attio"
@@ -58,7 +63,9 @@ def _parser() -> argparse.ArgumentParser:
         description="A standalone Attio CLI for agent-friendly people, company, note and record workflows.",
         epilog=(
             "Credentials: ATTIO_API_KEY from the process environment takes priority, "
-            "then .env.local and .env in the current working directory."
+            "then .env.local and .env in the current working directory. "
+            "Run `attio auth status` for link state and TTL; `attio auth link` regenerates "
+            "an expired OAuth authorization URL in one step when ATTIO_CLIENT_ID is set."
         ),
     )
     parser.add_argument(
@@ -67,6 +74,23 @@ def _parser() -> argparse.ArgumentParser:
         version=f"%(prog)s {__version__}",
     )
     groups = parser.add_subparsers(dest="resource", required=True)
+
+    auth = groups.add_parser("auth", help="Inspect credentials and OAuth authorization links")
+    auth_commands = auth.add_subparsers(dest="operation", required=True)
+    auth_commands.add_parser(
+        "status",
+        help="Report authorized, pending, or expired auth (with link TTL when applicable)",
+    )
+    link_cmd = auth_commands.add_parser(
+        "link",
+        help="Show or regenerate the OAuth authorization URL (never returns an expired link)",
+    )
+    link_cmd.add_argument(
+        "--regenerate",
+        action="store_true",
+        help="Force a new authorization URL even if the current link has not expired",
+    )
+
     people = groups.add_parser("people", help="Manage people records")
     people_commands = people.add_subparsers(dest="operation", required=True)
 
@@ -253,94 +277,9 @@ def _validation_message(exc: ValidationError) -> str:
     return "; ".join(messages)
 
 
-def _parse_quoted_dotenv_value(
-    value: str,
-    path: Path,
-    line_number: int,
-) -> str:
-    """Parse a quoted string from a dotenv file, handling escape sequences."""
-    quote = value[0]
-    end = 1
-    escaped = False
-    while end < len(value):
-        char = value[end]
-        if char == quote and not escaped:
-            break
-        escaped = char == "\\" and not escaped
-        end += 1
-    if end == len(value):
-        msg = "invalid_dotenv"
-        raise CLIError(
-            msg,
-            f"{path.name}:{line_number} has an unterminated ATTIO_API_KEY value.",
-            field="ATTIO_API_KEY",
-        )
-    trailing = value[end + 1 :].strip()
-    if trailing and not trailing.startswith("#"):
-        msg = "invalid_dotenv"
-        raise CLIError(
-            msg,
-            f"{path.name}:{line_number} has unexpected text after ATTIO_API_KEY.",
-            field="ATTIO_API_KEY",
-        )
-    parsed = value[1:end]
-    if quote == '"':
-        escapes = {"\\": "\\", '"': '"', "n": "\n", "r": "\r", "t": "\t"}
-        parsed = re.sub(
-            r'\\([\\"nrt])',
-            lambda match, escape_map=escapes: escape_map[match.group(1)],
-            parsed,
-        )
-    else:
-        parsed = parsed.replace("\\'", "'").replace("\\\\", "\\")
-    return parsed
-
-
-def _dotenv_api_key(path: Path) -> str | None:
-    """Read only ATTIO_API_KEY from a dotenv file without changing the environment."""
-    try:
-        lines = path.read_text().splitlines()
-    except FileNotFoundError:
-        return None
-    except (OSError, UnicodeDecodeError) as exc:
-        msg = "credential_file_error"
-        raise CLIError(
-            msg,
-            f"Could not read {path.name}: {exc.__class__.__name__}.",
-        ) from None
-    for line_number, line in enumerate(lines, start=1):
-        candidate = line.strip()
-        if (
-            candidate.startswith("export")
-            and len(candidate) > EXPORT_KEYWORD_LENGTH
-            and candidate[EXPORT_KEYWORD_LENGTH].isspace()
-        ):
-            candidate = candidate[EXPORT_KEYWORD_LENGTH:].lstrip()
-        name, separator, raw_value = candidate.partition("=")
-        if not separator or name.strip() != "ATTIO_API_KEY":
-            continue
-        value = raw_value.lstrip()
-        if value.startswith(("'", '"')):
-            return _parse_quoted_dotenv_value(value, path, line_number)
-        comment = re.search(r"(?:^|\s)#", value)
-        if comment:
-            value = value[: comment.start()]
-        return value.rstrip()
-    return None
-
-
 def _load_credentials() -> str | None:
     """Read only the Attio key, preferring the environment and local dotenv files."""
-    value = os.environ.get("ATTIO_API_KEY")
-    if value and value.strip():
-        return value.strip()
-
-    cwd = Path.cwd()
-    for dotenv_path in (cwd / ".env.local", cwd / ".env"):
-        value = _dotenv_api_key(dotenv_path)
-        if value and value.strip():
-            return value.strip()
-    return None
+    return load_api_key()
 
 
 def _emit(envelope: dict[str, object]) -> None:
@@ -457,19 +396,32 @@ def _parse_payload(
     return note_cls.model_validate_json(args.json_payload)
 
 
-def _require_api_key() -> str:
-    api_key = _load_credentials()
-    if not api_key:
-        code = "missing_api_key"
-        msg = "ATTIO_API_KEY is not set. Export it or add it to .env.local or .env in the current directory."
-        raise CLIError(code, msg)
-    return api_key
+def _preflight_needs_search(args: argparse.Namespace) -> bool:
+    return args.resource == "people" and args.operation == "search"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
     result: dict[str, Any] | None = None
+
+    if args.resource == "auth":
+        if args.operation == "status":
+            result = auth_status_envelope()
+        elif args.operation == "link":
+            try:
+                snapshot = auth_snapshot()
+                auto_regen = snapshot.state == "expired" or args.regenerate
+                result = auth_link_envelope(regenerate=auto_regen)
+            except CLIError as exc:
+                _emit(error_envelope(exc))
+                return 1
+        else:
+            _emit(error_envelope(CLIError("unknown_command", "Unsupported auth command.")))
+            return 1
+        _emit(result)
+        return 0 if result.get("success") else 1
+
     try:
         payload = _parse_payload(args, parser)
     except ValidationError as exc:
@@ -488,7 +440,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
 
     try:
-        api_key = _require_api_key()
+        api_key = preflight_api_key(
+            _load_credentials(),
+            for_search=_preflight_needs_search(args),
+        )
     except CLIError as exc:
         _emit(error_envelope(exc))
         return 1
