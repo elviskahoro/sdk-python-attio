@@ -25,7 +25,9 @@ STATE_VERSION = 1
 _INFISICAL_HINT = (
     "Prefer setting ATTIO_API_KEY in the environment (for example via Infisical). "
 )
-_LINK_FIX = "Run `attio auth link` to open a fresh authorization URL with a visible expiry."
+_LINK_FIX = (
+    "Run `attio auth link` to open a fresh authorization URL with a visible expiry."
+)
 
 
 @dataclass(frozen=True)
@@ -176,7 +178,13 @@ def _load_pending_auth() -> PendingAuth | None:
     expires = raw.get("expires_at")
     if not all(
         isinstance(raw.get(key), str)
-        for key in ("state", "code_verifier", "authorization_url", "created_at", "expires_at")
+        for key in (
+            "state",
+            "code_verifier",
+            "authorization_url",
+            "created_at",
+            "expires_at",
+        )
     ):
         return None
     created_at = _parse_iso_dt(str(created))
@@ -249,17 +257,16 @@ def create_auth_link(*, regenerate: bool = False) -> PendingAuth:
     """Create or return a non-expired authorization link; regenerate replaces expired links."""
     existing = _load_pending_auth()
     now = datetime.now(UTC)
-    if (
-        existing is not None
-        and existing.expires_at > now
-        and not regenerate
-    ):
+    if existing is not None and existing.expires_at > now and not regenerate:
         return existing
 
     ttl = _link_ttl_seconds()
     verifier = secrets.token_urlsafe(32)
     state = secrets.token_urlsafe(16)
-    url = _build_authorization_url(state=state, code_challenge=_pkce_challenge(verifier))
+    url = _build_authorization_url(
+        state=state,
+        code_challenge=_pkce_challenge(verifier),
+    )
     pending = PendingAuth(
         state=state,
         code_verifier=verifier,
@@ -379,11 +386,7 @@ def _preflight_message(snapshot: AuthSnapshot, *, for_search: bool) -> str:
             + _INFISICAL_HINT
             + "After approval, ensure ATTIO_API_KEY is exported before retrying."
         )
-    return (
-        f"Cannot {verb}: ATTIO_API_KEY is not set. "
-        + _INFISICAL_HINT
-        + _LINK_FIX
-    )
+    return f"Cannot {verb}: ATTIO_API_KEY is not set. " + _INFISICAL_HINT + _LINK_FIX
 
 
 def preflight_api_key(

@@ -13,7 +13,8 @@ from attio._version import __version__
 from pydantic import BaseModel, ValidationError
 
 from .auth import (
-    _dotenv_api_key,
+    _dotenv_api_key,  # noqa: F401 — re-exported for tests
+    _parse_quoted_dotenv_value,  # noqa: F401 — re-exported for tests
     auth_link_envelope,
     auth_snapshot,
     auth_status_envelope,
@@ -57,6 +58,27 @@ def _prog() -> str:
     return invoked if invoked in PROG_NAMES else DEFAULT_PROG
 
 
+def _add_auth_parser(groups: argparse._SubParsersAction) -> None:
+    auth = groups.add_parser(
+        "auth",
+        help="Inspect credentials and OAuth authorization links",
+    )
+    auth_commands = auth.add_subparsers(dest="operation", required=True)
+    auth_commands.add_parser(
+        "status",
+        help="Report authorized, pending, or expired auth (with link TTL when applicable)",
+    )
+    link_cmd = auth_commands.add_parser(
+        "link",
+        help="Show or regenerate the OAuth authorization URL (never returns an expired link)",
+    )
+    link_cmd.add_argument(
+        "--regenerate",
+        action="store_true",
+        help="Force a new authorization URL even if the current link has not expired",
+    )
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=_prog(),
@@ -74,22 +96,7 @@ def _parser() -> argparse.ArgumentParser:
         version=f"%(prog)s {__version__}",
     )
     groups = parser.add_subparsers(dest="resource", required=True)
-
-    auth = groups.add_parser("auth", help="Inspect credentials and OAuth authorization links")
-    auth_commands = auth.add_subparsers(dest="operation", required=True)
-    auth_commands.add_parser(
-        "status",
-        help="Report authorized, pending, or expired auth (with link TTL when applicable)",
-    )
-    link_cmd = auth_commands.add_parser(
-        "link",
-        help="Show or regenerate the OAuth authorization URL (never returns an expired link)",
-    )
-    link_cmd.add_argument(
-        "--regenerate",
-        action="store_true",
-        help="Force a new authorization URL even if the current link has not expired",
-    )
+    _add_auth_parser(groups)
 
     people = groups.add_parser("people", help="Manage people records")
     people_commands = people.add_subparsers(dest="operation", required=True)
@@ -400,28 +407,28 @@ def _preflight_needs_search(args: argparse.Namespace) -> bool:
     return args.resource == "people" and args.operation == "search"
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    parser = _parser()
-    args = parser.parse_args(argv)
-    result: dict[str, Any] | None = None
-
-    if args.resource == "auth":
-        if args.operation == "status":
-            result = auth_status_envelope()
-        elif args.operation == "link":
-            try:
-                snapshot = auth_snapshot()
-                auto_regen = snapshot.state == "expired" or args.regenerate
-                result = auth_link_envelope(regenerate=auto_regen)
-            except CLIError as exc:
-                _emit(error_envelope(exc))
-                return 1
-        else:
-            _emit(error_envelope(CLIError("unknown_command", "Unsupported auth command.")))
+def _run_auth_command(args: argparse.Namespace) -> int:
+    if args.operation == "status":
+        result: dict[str, Any] = auth_status_envelope()
+    elif args.operation == "link":
+        try:
+            snapshot = auth_snapshot()
+            auto_regen = snapshot.state == "expired" or args.regenerate
+            result = auth_link_envelope(regenerate=auto_regen)
+        except CLIError as exc:
+            _emit(error_envelope(exc))
             return 1
-        _emit(result)
-        return 0 if result.get("success") else 1
+    else:
+        _emit(error_envelope(CLIError("unknown_command", "Unsupported auth command.")))
+        return 1
+    _emit(result)
+    return 0 if result.get("success") else 1
 
+
+def _run_workflow_command(
+    args: argparse.Namespace,
+    parser: argparse.ArgumentParser,
+) -> int:
     try:
         payload = _parse_payload(args, parser)
     except ValidationError as exc:
@@ -448,6 +455,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         _emit(error_envelope(exc))
         return 1
 
+    result: dict[str, Any] | None
     try:
         if args.resource == "people" and args.operation == "upsert":
             result = execute_upsert(api_key, cast("PersonUpsertQuery", payload))
@@ -467,6 +475,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
     _emit(result)
     return 0 if result.get("success") else 1
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = _parser()
+    args = parser.parse_args(argv)
+    if args.resource == "auth":
+        return _run_auth_command(args)
+    return _run_workflow_command(args, parser)
 
 
 if __name__ == "__main__":
