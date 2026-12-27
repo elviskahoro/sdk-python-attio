@@ -44,6 +44,11 @@ base:
   image: ubuntu:24.04
   config: rwx/base 1.2.0
 
+defaults:
+  runner:
+    cpus: 8
+    memory: 64gb
+
 tasks:
   # GitHub token: the `github` context (`github['elviskahoro'].token`, as in
   # the cli-triggered roborev.yml) is unavailable in github-triggered runs,
