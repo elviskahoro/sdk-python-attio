@@ -370,6 +370,14 @@ rwx run .rwx/roborev.yml --wait
 - `AI_GATEWAY_API_KEY` lives in the `code-review` vault
   (`vaults['code-review'].secrets.AI_GATEWAY_API_KEY`). Never add another
   secret to it.
+- **Lint-only after a clean pass:** Once Roborev has passed on the substantive
+  diff, commits that only satisfy trunk or ruff (formatting, import order, unused
+  names, magic-value constants, annotations — no behavior change) do not need
+  another `rwx run .rwx/roborev.yml --wait` before pushing. Run trunk-check on
+  the changed files and push; CI trunk-check is the gate. Rerun Roborev when a
+  fix changes behavior, edits logic beyond the linter's flags, or addresses a
+  Roborev finding. Fix failing checks before the first Roborev run; this
+  exception applies only after a clean Roborev verdict on the behavioral diff.
 
 ### Regenerating on RWX (`.rwx/regenerate.yml`)
 
