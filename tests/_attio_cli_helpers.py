@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+# Shape matches a real Attio PAT (64 chars) so preflight charset/length checks pass.
+FAKE_API_KEY = "k" * 64
+
 from types import SimpleNamespace as NS
 from typing import Any
 

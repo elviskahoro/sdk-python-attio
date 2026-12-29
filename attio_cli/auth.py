@@ -21,6 +21,8 @@ EXPORT_KEYWORD_LENGTH = 6
 DEFAULT_LINK_TTL_SECONDS = 900
 AUTHORIZE_URL = "https://app.attio.com/authorize"
 STATE_VERSION = 1
+API_KEY_MIN_LENGTH = 20
+API_KEY_MAX_LENGTH = 128
 
 _INFISICAL_HINT = (
     "Prefer setting ATTIO_API_KEY in the environment (for example via Infisical). "
@@ -282,6 +284,15 @@ def auth_snapshot() -> AuthSnapshot:
     """Current auth phase for status output; never returns a known-expired URL as pending."""
     api_key = load_api_key()
     if api_key:
+        try:
+            normalize_api_key(api_key)
+        except CLIError:
+            return AuthSnapshot(
+                state="unauthorized",
+                expires_at=None,
+                authorization_url=None,
+                ttl_seconds=None,
+            )
         return AuthSnapshot(
             state="authorized",
             expires_at=None,
@@ -389,6 +400,37 @@ def _preflight_message(snapshot: AuthSnapshot, *, for_search: bool) -> str:
     return f"Cannot {verb}: ATTIO_API_KEY is not set. " + _INFISICAL_HINT + _LINK_FIX
 
 
+def _malformed_api_key_message(length: int) -> str:
+    return (
+        f"ATTIO_API_KEY looks malformed (len={length}); fetch the plain key from "
+        "Infisical /elviskahoro or fix Conductor secret injection "
+        "(https://github.com/SanhedrinTech/ai/issues/307)."
+    )
+
+
+def _raise_malformed_api_key(length: int) -> None:
+    code = "invalid_api_key"
+    message = _malformed_api_key_message(length)
+    raise CLIError(code, message, field="ATTIO_API_KEY")
+
+
+def normalize_api_key(api_key: str) -> str:
+    """Reject corrupted keys before Authorization headers are built."""
+    normalized = api_key.strip()
+    length = len(normalized)
+    if length < API_KEY_MIN_LENGTH or length > API_KEY_MAX_LENGTH:
+        _raise_malformed_api_key(length)
+    if any(ch.isspace() for ch in normalized):
+        _raise_malformed_api_key(length)
+    try:
+        normalized.encode("latin-1")
+    except UnicodeEncodeError as exc:
+        code = "invalid_api_key"
+        message = _malformed_api_key_message(length)
+        raise CLIError(code, message, field="ATTIO_API_KEY") from exc
+    return normalized
+
+
 def preflight_api_key(
     api_key: str | None,
     *,
@@ -396,7 +438,7 @@ def preflight_api_key(
 ) -> str:
     """Resolve API key or raise CLIError with auth state and the exact fix."""
     if api_key:
-        return api_key
+        return normalize_api_key(api_key)
 
     snapshot = auth_snapshot()
     if snapshot.state == "expired":

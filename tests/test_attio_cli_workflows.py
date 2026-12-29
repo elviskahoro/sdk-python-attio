@@ -5,6 +5,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
+from _attio_cli_helpers import FAKE_API_KEY
 from attio_cli import main as cli_main
 from attio_cli.people import CLIError
 from attio_cli.query import (
@@ -334,13 +335,13 @@ def test_upsert_record_passes_object_matching_attribute_and_record_reference_val
 def test_records_upsert_dispatches_through_main_and_surfaces_api_errors(
     monkeypatch, capsys
 ):
-    monkeypatch.setattr(cli_main, "_load_credentials", lambda: "test-key")
+    monkeypatch.setattr(cli_main, "_load_credentials", lambda: FAKE_API_KEY)
     records = _Records(written=_record("deal-1"))
     client = _Client(records=records)
 
     class _SDK:
         def __init__(self, *, oauth2):
-            assert oauth2 == "test-key"
+            assert oauth2 == FAKE_API_KEY
 
         def __enter__(self):
             return client
@@ -382,7 +383,7 @@ def test_records_upsert_dispatches_through_main_and_surfaces_api_errors(
 
 
 def test_new_command_json_validation_and_help(monkeypatch, capsys):
-    monkeypatch.setattr(cli_main, "_load_credentials", lambda: "test-key")
+    monkeypatch.setattr(cli_main, "_load_credentials", lambda: FAKE_API_KEY)
     status = cli_main.main(["companies", "add", "--json", "not-json"])
     output = json.loads(capsys.readouterr().out)
     assert status == 1
@@ -485,7 +486,7 @@ def test_company_add_maps_uniqueness_race_to_duplicate_identity():
 
 
 def test_people_search_add_and_update_dispatch_through_main(monkeypatch, capsys):
-    monkeypatch.setattr(cli_main, "_load_credentials", lambda: "test-key")
+    monkeypatch.setattr(cli_main, "_load_credentials", lambda: FAKE_API_KEY)
     person = _record("person-1", email="ada@example.com", name="Ada")
     scenarios = [
         (["people", "search", "ada@example.com"], _Records(matches=[person])),
@@ -501,7 +502,7 @@ def test_people_search_add_and_update_dispatch_through_main(monkeypatch, capsys)
 
         class _SDK:
             def __init__(self, *, oauth2):
-                assert oauth2 == "test-key"
+                assert oauth2 == FAKE_API_KEY
 
             def __enter__(self):
                 return client
@@ -530,7 +531,7 @@ def test_cli_wraps_api_errors_for_new_commands(monkeypatch, capsys):
 
     class _SDK:
         def __init__(self, *, oauth2):
-            assert oauth2 == "test-key"
+            assert oauth2 == FAKE_API_KEY
 
         def __enter__(self):
             return _Client(records=_BrokenRecords())
@@ -538,7 +539,7 @@ def test_cli_wraps_api_errors_for_new_commands(monkeypatch, capsys):
         def __exit__(self, *_exc):
             return None
 
-    monkeypatch.setattr(cli_main, "_load_credentials", lambda: "test-key")
+    monkeypatch.setattr(cli_main, "_load_credentials", lambda: FAKE_API_KEY)
     monkeypatch.setattr(cli_main, "SDK", _SDK)
 
     status = cli_main.main(
