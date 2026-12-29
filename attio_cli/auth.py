@@ -408,31 +408,26 @@ def _malformed_api_key_message(length: int) -> str:
     )
 
 
+def _raise_malformed_api_key(length: int) -> None:
+    code = "invalid_api_key"
+    message = _malformed_api_key_message(length)
+    raise CLIError(code, message, field="ATTIO_API_KEY")
+
+
 def normalize_api_key(api_key: str) -> str:
     """Reject corrupted keys before Authorization headers are built."""
     normalized = api_key.strip()
     length = len(normalized)
     if length < API_KEY_MIN_LENGTH or length > API_KEY_MAX_LENGTH:
-        raise CLIError(
-            "invalid_api_key",
-            _malformed_api_key_message(length),
-            field="ATTIO_API_KEY",
-        )
+        _raise_malformed_api_key(length)
     if any(ch.isspace() for ch in normalized):
-        raise CLIError(
-            "invalid_api_key",
-            _malformed_api_key_message(length),
-            field="ATTIO_API_KEY",
-        )
+        _raise_malformed_api_key(length)
     try:
         normalized.encode("latin-1")
     except UnicodeEncodeError as exc:
-        msg = "invalid_api_key"
-        raise CLIError(
-            msg,
-            _malformed_api_key_message(length),
-            field="ATTIO_API_KEY",
-        ) from exc
+        code = "invalid_api_key"
+        message = _malformed_api_key_message(length)
+        raise CLIError(code, message, field="ATTIO_API_KEY") from exc
     return normalized
 
 
