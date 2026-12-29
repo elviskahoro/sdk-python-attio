@@ -27,6 +27,7 @@ from attio_cli.people import (
     upsert_person,
 )
 from attio_cli.query import PersonUpsertQuery
+from _attio_cli_helpers import FAKE_API_KEY
 from _attio_cli_helpers import FakeClient as _FakeClient
 from _attio_cli_helpers import FakeRecords as _FakeRecords
 from _attio_cli_helpers import record as _record
@@ -536,7 +537,7 @@ def test_local_phone_requires_explicit_country_and_strict_rejects_omission():
 
 def test_cli_json_input_overrides_flags_and_always_emits_envelope(monkeypatch, capsys):
     captured = {}
-    monkeypatch.setattr(cli_main, "_load_credentials", lambda: "test-key")
+    monkeypatch.setattr(cli_main, "_load_credentials", lambda: FAKE_API_KEY)
 
     def execute(api_key, query):
         captured["api_key"] = api_key
@@ -566,7 +567,7 @@ def test_cli_json_input_overrides_flags_and_always_emits_envelope(monkeypatch, c
     )
     output = capsys.readouterr().out
     assert status == 0
-    assert captured["api_key"] == "test-key"
+    assert captured["api_key"] == FAKE_API_KEY
     assert captured["query"].email == "ada@example.com"
     assert captured["query"].first_name == "Ada"
     assert captured["query"].phone_country_code == "GB"
@@ -598,7 +599,7 @@ def test_json_array_is_rejected_as_non_object(capsys):
 
 
 def test_json_payload_requires_email(monkeypatch, capsys):
-    monkeypatch.setattr(cli_main, "_load_credentials", lambda: "test-key")
+    monkeypatch.setattr(cli_main, "_load_credentials", lambda: FAKE_API_KEY)
     status = cli_main.main(
         ["people", "upsert", "--json", '{"first_name":"Ada"}']
     )

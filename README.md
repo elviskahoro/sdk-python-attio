@@ -296,7 +296,7 @@ A failure has the same shape, with `success: false` and the details in `errors`:
 | `auth_pending` | Authorization link is active but `ATTIO_API_KEY` is not set yet; see `meta.auth` |
 | `auth_expired` | The last authorization link expired; run `attio auth link` |
 | `oauth_not_configured` | `attio auth link` needs `ATTIO_CLIENT_ID` and `ATTIO_OAUTH_REDIRECT_URI` |
-| `invalid_api_key` | Attio returned 401/403: a wrong key, or a missing scope |
+| `invalid_api_key` | Malformed `ATTIO_API_KEY` (length/charset), or Attio returned 401/403 |
 | `invalid_json`, `validation_error` | `--json` isn't valid JSON, or a value failed validation; `message` names the field |
 | `duplicate_identity` | `add` found an existing person or company with that email or domain |
 | `record_not_found` | `update` matched nothing |
